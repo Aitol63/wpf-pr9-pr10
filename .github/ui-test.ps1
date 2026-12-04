@@ -263,10 +263,9 @@ function Test-Shop {
         Must (FindButton $w "Заказать" 10) "оформление" | Out-Null
         Check (TextExists $w "Общая цена: 5980 руб.") "Оформление: общая цена 5980"
         Click (FindButton $w "Заказать"); OkDialog $app "Заполните все поля" "Пустые поля не принимаются"
-        $e = Edits $w
-        SetText $e[0] "Иванов Иван Иванович"
-        SetText $e[1] "ivan@mail.ru"
-        SetText $e[2] "г. Москва, ул. Ленина, 1"
+        SetText (Must (Find $w (CondId "FullNameBox")) "ФИО") "Иванов Иван Иванович"
+        SetText (Must (Find $w (CondId "EmailBox")) "Почта") "ivan@mail.ru"
+        SetText (Must (Find $w (CondId "AddressBox")) "Адрес") "г. Москва, ул. Ленина, 1"
         Shot "shop-order"
         Click (FindButton $w "Заказать"); OkDialog $app "оформлен" "Заказ оформлен"
         Check ((Buttons $w "Добавить в корзину").Count -eq 6) "После заказа — возврат к товарам"
@@ -301,12 +300,13 @@ function Test-Cinema {
         Check ($t[0] -eq "Драконья долина") "Сортировка по названию: первый «$($t[0])»"
         Shot "cinema-main"
 
-        $search = (Edits $w)[0]
+        $search = Must (Find $w (CondId "SearchBox")) "поиск"
+        Log "  поле поиска: $($search.Current.ClassName) / $($search.Current.AutomationId)"
         SetText $search "ветер"; Start-Sleep -Seconds 1
-        Check ((Buttons $w "Подробнее").Count -eq 1 -and (MovieTitles $w)[0] -eq "Северный ветер") "Поиск «ветер»"
+        Check ((Buttons $w "Подробнее").Count -eq 1 -and (MovieTitles $w)[0] -eq "Северный ветер") "Поиск «ветер» (найдено фильмов: $((Buttons $w 'Подробнее').Count), текст поля: $($search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value))"
         SetText $search ""; Start-Sleep -Seconds 1
 
-        $combo = Must (Find $w (CondType $CT::ComboBox)) "сортировка"
+        $combo = Must (Find $w (CondId "SortBox")) "сортировка"
         $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 700
         SelectItem (Must (FindByName $AE::RootElement "По рейтингу" 5) "пункт По рейтингу")
         try { $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
@@ -329,13 +329,15 @@ function Test-Cinema {
 
         Click (FindButton $w "Регистрация")
         Must (FindButton $w "Зарегистрироваться" 10) "регистрация" | Out-Null
-        $e = Edits $w
-        SetText $e[0] "ivan"; SetText $e[1] "Иван"; SetText $e[2] "ivan@mail.ru"; SetText $e[3] "1234"
+        SetText (Find $w (CondId "LoginBox")) "ivan"
+        SetText (Find $w (CondId "NameBox")) "Иван"
+        SetText (Find $w (CondId "EmailBox")) "ivan@mail.ru"
+        SetText (Find $w (CondId "PasswordBox")) "1234"
         Shot "cinema-register"
         Click (FindButton $w "Зарегистрироваться"); OkDialog $app "успешно" "Регистрация"
         Check (TextExists $w "Вы вошли как: ivan" ) "После регистрации пользователь вошёл"
 
-        SetText (Edits $w)[0] "Звёздный"; Start-Sleep -Seconds 1
+        SetText (Find $w (CondId "SearchBox")) "Звёздный"; Start-Sleep -Seconds 1
         Click (FindButton $w "Подробнее")
         Click (Must (Buttons $w "Выбрать")[0] "сеанс")
         $cb = Must (FindByName $w "Скрыть занятые места" 10) "схема зала"
@@ -366,10 +368,10 @@ function Test-Cinema {
 
         Click (FindButton $w "Выход")
         Click (Must (FindButton $w "Вход" 10) "кнопка Вход")
-        $e = Edits $w
-        SetText $e[0] "ivan"; SetText $e[1] "0000"
+        SetText (Find $w (CondId "LoginBox")) "ivan"
+        SetText (Find $w (CondId "PasswordBox")) "0000"
         Click (FindButton $w "Войти"); OkDialog $app "Неверный" "Неверный пароль отклонён"
-        SetText (Edits $w)[1] "1234"
+        SetText (Find $w (CondId "PasswordBox")) "1234"
         Click (FindButton $w "Войти")
         Check ([bool](FindByName $w "Вы вошли как: ivan" 10)) "Вход по логину и паролю"
 
