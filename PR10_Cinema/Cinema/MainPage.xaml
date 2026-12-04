@@ -1,0 +1,42 @@
+<Page x:Class="Cinema.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Фильмы">
+    <DockPanel Margin="10">
+        <!-- Поиск и сортировка -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="Поиск:" VerticalAlignment="Center"/>
+            <TextBox x:Name="SearchBox" Width="200" Margin="5,0,20,0" TextChanged="SearchBox_TextChanged"/>
+            <TextBlock Text="Сортировка:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="SortBox" Width="150" Margin="5,0,0,0" SelectionChanged="SortBox_SelectionChanged">
+                <ComboBoxItem Content="По названию"/>
+                <ComboBoxItem Content="По рейтингу"/>
+            </ComboBox>
+        </StackPanel>
+
+        <!-- Сетка фильмов -->
+        <ScrollViewer>
+            <ItemsControl x:Name="MoviesList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="Gray" BorderThickness="1" Margin="5" Padding="10" Width="200">
+                            <StackPanel>
+                                <Image Source="{Binding ImagePath}" Height="200"/>
+                                <TextBlock Text="{Binding Title}" FontWeight="Bold" Margin="0,5,0,0"/>
+                                <TextBlock Text="{Binding Rating, StringFormat=Рейтинг: {0}}"/>
+                                <TextBlock Text="{Binding StartDate, StringFormat=В кино с {0:dd.MM.yyyy}}"/>
+                                <TextBlock Text="{Binding AgeLimit, StringFormat=Возраст: {0}}"/>
+                                <Button Content="Подробнее" Margin="0,5,0,0" Tag="{Binding Id}" Click="Details_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Page>

@@ -1,0 +1,15 @@
+<Window x:Class="Shop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Интернет-магазин" Height="600" Width="900">
+    <DockPanel>
+        <!-- Меню -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="LightGray">
+            <Button Content="Товары" Width="100" Margin="5" Click="Products_Click"/>
+            <Button Content="Корзина" Width="100" Margin="5" Click="Cart_Click"/>
+        </StackPanel>
+
+        <!-- Здесь показываются страницы -->
+        <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden"/>
+    </DockPanel>
+</Window>
