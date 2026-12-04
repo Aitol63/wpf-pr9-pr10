@@ -1,0 +1,395 @@
+﻿<#
+  Автоматическая проверка трёх WPF-программ на Windows через UI Automation.
+  Запускает готовые exe, нажимает кнопки, вводит данные, сверяет результат
+  и сохраняет скриншоты каждого экрана в папку OutDir.
+#>
+param(
+    [string]$Root = "out",
+    [string]$OutDir = "screenshots",
+    [string[]]$Tests = @("Test-Shop", "Test-Cinema")
+)
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class Win32 {
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool IsWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+}
+public static class Dlg {
+    delegate bool EnumProc(IntPtr h, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumProc cb, IntPtr l);
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder sb, int n);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, System.Text.StringBuilder sb, int n);
+    static string Cls(IntPtr h) { var sb = new System.Text.StringBuilder(256); GetClassName(h, sb, 256); return sb.ToString(); }
+    static string Txt(IntPtr h) { var sb = new System.Text.StringBuilder(4096); GetWindowText(h, sb, 4096); return sb.ToString(); }
+    // Видимое окно сообщения (#32770) указанного процесса
+    public static IntPtr Find(int pid) {
+        IntPtr found = IntPtr.Zero;
+        EnumWindows((h, l) => {
+            uint p; GetWindowThreadProcessId(h, out p);
+            if (p == pid && IsWindowVisible(h) && Cls(h) == "#32770") { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+    public static string Title(IntPtr dlg) { return Txt(dlg); }
+    // Текст сообщения и подписи кнопок
+    public static string Text(IntPtr dlg) {
+        var parts = new System.Collections.Generic.List<string>();
+        EnumChildWindows(dlg, (h, l) => { if (Cls(h) == "Static") { var t = Txt(h); if (t.Length > 0) parts.Add(t); } return true; }, IntPtr.Zero);
+        return string.Join(" ", parts).Replace("\r", " ").Replace("\n", " ");
+    }
+}
+"@
+
+$AE  = [System.Windows.Automation.AutomationElement]
+$TS  = [System.Windows.Automation.TreeScope]
+$CT  = [System.Windows.Automation.ControlType]
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$script:Results = New-Object System.Collections.Generic.List[string]
+$script:Failed = 0
+$script:ShotNo = 0
+
+function Log($text) { Write-Host $text; $script:Results.Add($text) }
+function Check([bool]$ok, [string]$what) {
+    if ($ok) { Log "  [OK]   $what" } else { Log "  [FAIL] $what"; $script:Failed++ }
+}
+function Digits([string]$s) { if ($null -eq $s) { return "" }; return ($s -replace '[^\d]', '') }
+
+function CondName($n) { New-Object System.Windows.Automation.PropertyCondition($AE::NameProperty, $n) }
+function CondId($id) { New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, $id) }
+function CondType($t) { New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $t) }
+function CondAnd($a, $b) { New-Object System.Windows.Automation.AndCondition($a, $b) }
+
+function Find($root, $cond, [int]$timeout = 20) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt $timeout) {
+        try { $e = $root.FindFirst($TS::Descendants, $cond); if ($e) { return $e } } catch {}
+        Start-Sleep -Milliseconds 300
+    }
+    return $null
+}
+function FindAll($root, $cond) { return @($root.FindAll($TS::Descendants, $cond)) }
+function FindByName($root, [string]$name, [int]$timeout = 20) { Find $root (CondName $name) $timeout }
+# Поле ввода (TextBox/PasswordBox) по AutomationProperties.Name — не путать с подписью-TextBlock
+function FindEdit($root, [string]$name, [int]$timeout = 20) { Find $root (CondAnd (CondName $name) (CondType $CT::Edit)) $timeout }
+function FindSlider($root, [string]$name, [int]$timeout = 20) { Find $root (CondAnd (CondName $name) (CondType $CT::Slider)) $timeout }
+function FindButton($root, [string]$name, [int]$timeout = 20) { Find $root (CondAnd (CondName $name) (CondType $CT::Button)) $timeout }
+function Must($el, [string]$what) { if (-not $el) { throw "Не найден элемент: $what" }; return $el }
+
+function Click($el) {
+    $p = $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+    $p.Invoke(); Start-Sleep -Milliseconds 700
+}
+function SelectItem($el) {
+    $p = $el.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+    $p.Select(); Start-Sleep -Milliseconds 600
+}
+function Toggle($el) {
+    $p = $el.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
+    $p.Toggle(); Start-Sleep -Milliseconds 400
+}
+function SetText($el, [string]$text) {
+    $p = $el.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+    $p.SetValue($text); Start-Sleep -Milliseconds 400
+}
+function SetRange($el, [double]$value) {
+    $p = $el.GetCurrentPattern([System.Windows.Automation.RangeValuePattern]::Pattern)
+    $p.SetValue($value); Start-Sleep -Milliseconds 400
+}
+function TextExists($root, [string]$text) { return [bool]($root.FindFirst($TS::Descendants, (CondName $text))) }
+function AllTexts($root) { return FindAll $root (CondType $CT::Text) | ForEach-Object { $_.Current.Name } }
+
+$script:FrontHwnd = [IntPtr]::Zero
+function Shot([string]$name) {
+    if ($script:FrontHwnd -ne [IntPtr]::Zero) { [Win32]::SetForegroundWindow($script:FrontHwnd) | Out-Null }
+    Start-Sleep -Milliseconds 700
+    $script:ShotNo++
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+    $file = Join-Path $OutDir ("{0:00}-{1}.png" -f $script:ShotNo, $name)
+    $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
+    $g.Dispose(); $bmp.Dispose()
+    Log "  [shot] $file"
+}
+
+# Окно сообщения (MessageBox) процесса: возвращает элемент или $null
+# Окно сообщения (MessageBox) процесса: hwnd или $null
+function FindDialog($proc, [int]$timeout = 10) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt $timeout) {
+        $h = [Dlg]::Find($proc.Id)
+        if ($h -ne [IntPtr]::Zero) { Start-Sleep -Milliseconds 400; return $h }
+        Start-Sleep -Milliseconds 300
+    }
+    return $null
+}
+function DialogText($dlg) { return ("«" + [Dlg]::Title($dlg) + "» " + [Dlg]::Text($dlg)) }
+
+# Нажимает кнопку окна сообщения: WM_COMMAND с кодом кнопки (IDOK=1, IDCANCEL=2, IDYES=6, IDNO=7).
+function AnswerDialog($dlg, [string[]]$buttons) {
+    $ids = @()
+    foreach ($b in $buttons) {
+        switch ($b) { "OK" { $ids += 1, 2 } "ОК" { $ids += 1, 2 } "Yes" { $ids += 6 } "Да" { $ids += 6 } "No" { $ids += 7 } "Нет" { $ids += 7 } }
+    }
+    foreach ($id in ($ids | Select-Object -Unique)) {
+        [Win32]::PostMessage($dlg, 0x0111, [IntPtr]$id, [IntPtr]::Zero) | Out-Null
+        for ($i = 0; $i -lt 12; $i++) {
+            Start-Sleep -Milliseconds 250
+            if (-not [Win32]::IsWindow($dlg)) { Start-Sleep -Milliseconds 700; return $true }
+        }
+    }
+    [Win32]::SetForegroundWindow($dlg) | Out-Null
+    [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+    Start-Sleep -Seconds 1
+    $closed = -not [Win32]::IsWindow($dlg)
+    if (-not $closed) { Log "  [warn] окно сообщения не закрылось ($($buttons -join '/'))" }
+    return $closed
+}
+
+# Свернуть консоль агента GitHub, чтобы она не перекрывала окна программ
+function HideAgentConsole {
+    foreach ($w in $AE::RootElement.FindAll($TS::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        try {
+            if ($w.Current.Name -like "*hosted-compute-agent*" -or $w.Current.Name -like "*HostedComputeAgent*") {
+                [Win32]::ShowWindow([IntPtr]$w.Current.NativeWindowHandle, 6) | Out-Null   # SW_MINIMIZE
+            }
+        } catch {}
+    }
+}
+
+function StartApp([string]$exe, [string]$titlePart, [int]$timeout = 150) {
+    $proc = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -PassThru
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $info = $null
+    $shotDone = $false
+    while ($sw.Elapsed.TotalSeconds -lt $timeout) {
+        if ($proc.HasExited) { throw "Процесс завершился с кодом $($proc.ExitCode)" }
+        # Информационное окно о встроенной БД (если SQL Server не найден)
+        $dlg = FindDialog $proc 1
+        if ($dlg) {
+            $info = DialogText $dlg
+            if (-not $shotDone) { [Win32]::SetForegroundWindow($dlg) | Out-Null; Shot "startup-dialog"; $shotDone = $true }
+            AnswerDialog $dlg @("OK", "ОК") | Out-Null
+        }
+        $proc.Refresh()
+        if ($proc.MainWindowHandle -ne [IntPtr]::Zero -and $proc.MainWindowTitle -like "*$titlePart*") {
+            $win = $AE::FromHandle($proc.MainWindowHandle)
+            try {
+                $wp = $win.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
+                $wp.SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+            } catch {}
+            $script:FrontHwnd = $proc.MainWindowHandle
+            [Win32]::SetForegroundWindow($proc.MainWindowHandle) | Out-Null
+            Start-Sleep -Seconds 2
+            Log ("  запуск за {0:N1} с, заголовок: {1}" -f $sw.Elapsed.TotalSeconds, $proc.MainWindowTitle)
+            if ($info) { Log "  сообщение при запуске: $info" }
+            return @{ Proc = $proc; Win = $win; Info = $info; Seconds = $sw.Elapsed.TotalSeconds }
+        }
+        Start-Sleep -Milliseconds 500
+    }
+    throw "Главное окно не появилось за $timeout с"
+}
+
+function StopApp($app) {
+    if ($app -and -not $app.Proc.HasExited) {
+        $app.Proc.CloseMainWindow() | Out-Null
+        Start-Sleep -Seconds 2
+        $d = FindDialog $app.Proc 2
+        if ($d) { AnswerDialog $d @("Yes", "Да", "OK") | Out-Null }
+        if (-not $app.Proc.WaitForExit(8000)) { $app.Proc.Kill() }
+    }
+}
+
+function SqlScalar([string]$db, [string]$sql) {
+    $cn = New-Object System.Data.SqlClient.SqlConnection("Server=(localdb)\MSSQLLocalDB;Database=$db;Integrated Security=True;Connect Timeout=30")
+    $cn.Open()
+    try { $cmd = $cn.CreateCommand(); $cmd.CommandText = $sql; return $cmd.ExecuteScalar() } finally { $cn.Close() }
+}
+
+
+function Buttons($w, [string]$name) { @(FindAll $w (CondAnd (CondName $name) (CondType $CT::Button))) }
+function Edits($w) { @(FindAll $w (CondType $CT::Edit)) }
+function OkDialog($app, [string]$expect, [string]$what) {
+    $dlg = FindDialog $app.Proc 10
+    $text = if ($dlg) { DialogText $dlg } else { "" }
+    Check ($dlg -and $text -like "*$expect*") "$what (сообщение: $text)"
+    if ($dlg) { AnswerDialog $dlg @("OK") | Out-Null }
+}
+
+# =====================================================================
+#  ПР №9 — простой магазин
+# =====================================================================
+function Test-Shop {
+    Log ""; Log "=== ПР9: Магазин (простой) ==="
+    $app = StartApp (Join-Path $Root "shop\Shop.exe") "Интернет-магазин"
+    $w = $app.Win
+    try {
+        Must (FindButton $w "Добавить в корзину" 60) "товары" | Out-Null
+        $add = Buttons $w "Добавить в корзину"
+        Check ($add.Count -eq 6) "Страница товаров: 6 товаров с кнопкой (найдено $($add.Count))"
+        Check (@(FindAll $w (CondType $CT::Image)).Count -ge 6) "У товаров есть картинки"
+        Shot "shop-products"
+
+        Click $add[0]; OkDialog $app "добавлен" "Наушники добавлены"
+        Click $add[0]; OkDialog $app "добавлен" "Наушники ещё раз"
+        Click $add[5]; OkDialog $app "добавлен" "Клавиатура добавлена"
+
+        Click (FindButton $w "Корзина")
+        Must (FindByName $w "Корзина" 10) "корзина" | Out-Null
+        Start-Sleep -Seconds 1
+        Check (TextExists $w "Итого: 7970 руб.") "Корзина: итого 2990×2 + 1990 = 7970"
+        Check (@(FindAll $w (CondType $CT::DataItem)).Count -eq 2) "Корзина: 2 строки в таблице"
+        Shot "shop-cart"
+
+        $rows = @(FindAll $w (CondType $CT::DataItem))
+        SelectItem $rows[1]
+        Click (FindButton $w "Удалить выбранный")
+        Check (TextExists $w "Итого: 5980 руб.") "Удаление из корзины: итого 5980"
+
+        Click (FindButton $w "Оформить заказ")
+        Must (FindButton $w "Заказать" 10) "оформление" | Out-Null
+        Check (TextExists $w "Общая цена: 5980 руб.") "Оформление: общая цена 5980"
+        Click (FindButton $w "Заказать"); OkDialog $app "Заполните все поля" "Пустые поля не принимаются"
+        $e = Edits $w
+        SetText $e[0] "Иванов Иван Иванович"
+        SetText $e[1] "ivan@mail.ru"
+        SetText $e[2] "г. Москва, ул. Ленина, 1"
+        Shot "shop-order"
+        Click (FindButton $w "Заказать"); OkDialog $app "оформлен" "Заказ оформлен"
+        Check ((Buttons $w "Добавить в корзину").Count -eq 6) "После заказа — возврат к товарам"
+
+        Check ((SqlScalar "ShopDb" "SELECT COUNT(*) FROM Products") -eq 6) "БД: 6 товаров"
+        Check ([int](SqlScalar "ShopDb" "SELECT TOP 1 Total FROM Orders ORDER BY Id DESC") -eq 5980) "БД: заказ на 5980 сохранён"
+        Check ((SqlScalar "ShopDb" "SELECT COUNT(*) FROM OrderItems") -eq 1) "БД: товары заказа сохранены"
+        Check ((SqlScalar "ShopDb" "SELECT COUNT(*) FROM CartItems") -eq 0) "БД: корзина очищена"
+    }
+    finally { StopApp $app }
+}
+
+# =====================================================================
+#  ПР №10 — простой кинотеатр
+# =====================================================================
+function MovieTitles($w) {
+    $titles = @("Звёздный рубеж", "Тайна старого маяка", "Кот в большом городе", "Северный ветер", "Код доступа", "Драконья долина")
+    @(AllTexts $w | Where-Object { $titles -contains $_ })
+}
+
+function Test-Cinema {
+    Log ""; Log "=== ПР10: Кинотеатр (простой) ==="
+    $app = StartApp (Join-Path $Root "cinema\Cinema.exe") "Кинотеатр"
+    $w = $app.Win
+    try {
+        Must (FindButton $w "Подробнее" 60) "фильмы" | Out-Null
+        Check ((Buttons $w "Подробнее").Count -eq 6) "Главная: 6 фильмов сеткой"
+        Check (TextExists $w "Рейтинг: 8.4") "Видно рейтинг"
+        Check ([bool](AllTexts $w | Where-Object { $_ -like "В кино с *" })) "Видно дату начала показа"
+        Check (TextExists $w "Возраст: 12+") "Видно возрастной рейтинг"
+        $t = MovieTitles $w
+        Check ($t[0] -eq "Драконья долина") "Сортировка по названию: первый «$($t[0])»"
+        Shot "cinema-main"
+
+        $search = (Edits $w)[0]
+        SetText $search "ветер"; Start-Sleep -Seconds 1
+        Check ((Buttons $w "Подробнее").Count -eq 1 -and (MovieTitles $w)[0] -eq "Северный ветер") "Поиск «ветер»"
+        SetText $search ""; Start-Sleep -Seconds 1
+
+        $combo = Must (Find $w (CondType $CT::ComboBox)) "сортировка"
+        $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 700
+        SelectItem (Must (FindByName $AE::RootElement "По рейтингу" 5) "пункт По рейтингу")
+        try { $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
+        Start-Sleep -Seconds 1
+        $t = MovieTitles $w
+        Check ($t[0] -eq "Драконья долина" -and $t[1] -eq "Звёздный рубеж") "Сортировка по рейтингу: $($t[0]), $($t[1])"
+        Shot "cinema-sort-rating"
+
+        SetText $search "Звёздный"; Start-Sleep -Seconds 1
+        Click (FindButton $w "Подробнее")
+        Must (FindButton $w "Выбрать" 10) "страница фильма" | Out-Null
+        Check (TextExists $w "Жанры: Фантастика, Приключения") "Фильм: жанры"
+        Check (TextExists $w "Рейтинг: 8.4") "Фильм: рейтинг"
+        Check ([bool](AllTexts $w | Where-Object { $_ -like "рейтинг зала *" })) "Сеансы: зал с рейтингом"
+        Check ((Buttons $w "Выбрать").Count -gt 0) "Сеансы: список ($((Buttons $w 'Выбрать').Count))"
+        Shot "cinema-movie"
+        Click (Buttons $w "Выбрать")[0]
+        OkDialog $app "войдите" "Без входа выбрать сеанс нельзя"
+        Check ([bool](FindButton $w "Войти" 10)) "Открылась страница входа"
+
+        Click (FindButton $w "Регистрация")
+        Must (FindButton $w "Зарегистрироваться" 10) "регистрация" | Out-Null
+        $e = Edits $w
+        SetText $e[0] "ivan"; SetText $e[1] "Иван"; SetText $e[2] "ivan@mail.ru"; SetText $e[3] "1234"
+        Shot "cinema-register"
+        Click (FindButton $w "Зарегистрироваться"); OkDialog $app "успешно" "Регистрация"
+        Check (TextExists $w "Вы вошли как: ivan" ) "После регистрации пользователь вошёл"
+
+        SetText (Edits $w)[0] "Звёздный"; Start-Sleep -Seconds 1
+        Click (FindButton $w "Подробнее")
+        Click (Must (Buttons $w "Выбрать")[0] "сеанс")
+        $cb = Must (FindByName $w "Скрыть занятые места" 10) "схема зала"
+        $seats = @(FindAll $w (CondType $CT::Button) | Where-Object { $_.Current.Name -match '^\d+-\d+$' })
+        $free = @($seats | Where-Object { $_.Current.IsEnabled })
+        Check ($seats.Count -gt 0 -and $free.Count -lt $seats.Count) "Все места зала: $($seats.Count), свободных $($free.Count)"
+        Shot "cinema-hall"
+        Toggle $cb; Shot "cinema-hall-hidden"; Toggle $cb
+        Click $free[0]
+        $seatName = $free[0].Current.Name
+        Check ([bool](AllTexts $w | Where-Object { $_ -like "Выбрано: ряд *" })) "Выбрано место $seatName"
+        Click (FindButton $w "Оформить билет")
+        Must (FindButton $w "Подтвердить" 10) "оформление билета" | Out-Null
+        $texts = AllTexts $w
+        foreach ($p in @("Фильм: Звёздный рубеж", "Зал: *", "Дата: *", "Время: *", "Место: ряд *", "Цена: *")) {
+            Check ([bool]($texts | Where-Object { $_ -like $p })) "Оформление: «$p»"
+        }
+        Shot "cinema-ticket"
+        Click (FindButton $w "Подтвердить"); OkDialog $app "оформлен" "Билет оформлен"
+        Check ([bool](FindButton $w "Подробнее" 10)) "После подтверждения — главная страница"
+
+        Click (FindButton $w "Личная страница")
+        Must (FindByName $w "Мои билеты:" 10) "личная страница" | Out-Null
+        Check (TextExists $w "Логин: ivan") "Личная страница: логин"
+        Check (TextExists $w "Почта: ivan@mail.ru") "Личная страница: почта"
+        Check (@(FindAll $w (CondType $CT::DataItem)).Count -eq 1) "Личная страница: 1 билет"
+        Shot "cinema-profile"
+
+        Click (FindButton $w "Выход")
+        Click (Must (FindButton $w "Вход" 10) "кнопка Вход")
+        $e = Edits $w
+        SetText $e[0] "ivan"; SetText $e[1] "0000"
+        Click (FindButton $w "Войти"); OkDialog $app "Неверный" "Неверный пароль отклонён"
+        SetText (Edits $w)[1] "1234"
+        Click (FindButton $w "Войти")
+        Check ([bool](FindByName $w "Вы вошли как: ivan" 10)) "Вход по логину и паролю"
+
+        Check ((SqlScalar "CinemaDb" "SELECT COUNT(*) FROM Tickets t JOIN Users u ON u.Id = t.UserId WHERE u.Login = 'ivan'") -eq 1) "БД: билет пользователя сохранён"
+        Check ((SqlScalar "CinemaDb" "SELECT LEN(Password) FROM Users WHERE Login = 'ivan'") -eq 64) "БД: пароль хранится хэшем"
+    }
+    finally { StopApp $app }
+}
+
+HideAgentConsole
+foreach ($test in $Tests) {
+    try { & $test }
+    catch {
+        Log "  [FAIL] $test прерван: $($_.Exception.Message)"
+        $script:Failed++
+        try { Shot "$test-error" } catch {}
+    }
+}
+
+Log ""
+Log ("ИТОГ: ошибок {0}" -f $script:Failed)
+$script:Results | Out-File -FilePath (Join-Path $OutDir "results.txt") -Encoding utf8
+if ($script:Failed -gt 0) { exit 1 }

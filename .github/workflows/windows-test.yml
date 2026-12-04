@@ -1,0 +1,35 @@
+name: Windows test
+on:
+  push:
+    branches: [windows-test]
+  workflow_dispatch:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Start LocalDB
+        shell: powershell
+        continue-on-error: true
+        run: sqllocaldb start MSSQLLocalDB; sqllocaldb info MSSQLLocalDB
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish PR9_Shop/Shop/Shop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/shop
+          dotnet publish PR10_Cinema/Cinema/Cinema.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/cinema
+      - name: UI test
+        shell: powershell
+        run: .\.github\ui-test.ps1 -Root out -OutDir screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: screenshots
