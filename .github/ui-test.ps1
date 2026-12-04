@@ -296,22 +296,22 @@ function Test-Cinema {
         Check (TextExists $w "Рейтинг: 8.4") "Видно рейтинг"
         Check ([bool](AllTexts $w | Where-Object { $_ -like "В кино с *" })) "Видно дату начала показа"
         Check (TextExists $w "Возраст: 12+") "Видно возрастной рейтинг"
-        $t = MovieTitles $w
+        $t = @(MovieTitles $w)
         Check ($t[0] -eq "Драконья долина") "Сортировка по названию: первый «$($t[0])»"
         Shot "cinema-main"
 
         $search = Must (Find $w (CondId "SearchBox")) "поиск"
         Log "  поле поиска: $($search.Current.ClassName) / $($search.Current.AutomationId)"
         SetText $search "ветер"; Start-Sleep -Seconds 1
-        Check ((Buttons $w "Подробнее").Count -eq 1 -and (MovieTitles $w)[0] -eq "Северный ветер") "Поиск «ветер» (найдено фильмов: $((Buttons $w 'Подробнее').Count), текст поля: $($search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value))"
+        Check ((Buttons $w "Подробнее").Count -eq 1 -and @(MovieTitles $w)[0] -eq "Северный ветер") "Поиск «ветер» (найдено фильмов: $((Buttons $w 'Подробнее').Count), текст поля: $($search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value))"
         SetText $search ""; Start-Sleep -Seconds 1
 
         $combo = Must (Find $w (CondId "SortBox")) "сортировка"
         $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 700
-        SelectItem (Must (FindByName $AE::RootElement "По рейтингу" 5) "пункт По рейтингу")
+        SelectItem (Must (Find $AE::RootElement (CondAnd (CondName "По рейтингу") (CondType $CT::ListItem)) 5) "пункт По рейтингу")
         try { $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
         Start-Sleep -Seconds 1
-        $t = MovieTitles $w
+        $t = @(MovieTitles $w)
         Check ($t[0] -eq "Драконья долина" -and $t[1] -eq "Звёздный рубеж") "Сортировка по рейтингу: $($t[0]), $($t[1])"
         Shot "cinema-sort-rating"
 
@@ -323,7 +323,7 @@ function Test-Cinema {
         Check ([bool](AllTexts $w | Where-Object { $_ -like "рейтинг зала *" })) "Сеансы: зал с рейтингом"
         Check ((Buttons $w "Выбрать").Count -gt 0) "Сеансы: список ($((Buttons $w 'Выбрать').Count))"
         Shot "cinema-movie"
-        Click (Buttons $w "Выбрать")[0]
+        Click @(Buttons $w "Выбрать")[0]
         OkDialog $app "войдите" "Без входа выбрать сеанс нельзя"
         Check ([bool](FindButton $w "Войти" 10)) "Открылась страница входа"
 
@@ -339,7 +339,7 @@ function Test-Cinema {
 
         SetText (Find $w (CondId "SearchBox")) "Звёздный"; Start-Sleep -Seconds 1
         Click (FindButton $w "Подробнее")
-        Click (Must (Buttons $w "Выбрать")[0] "сеанс")
+        Click (Must @(Buttons $w "Выбрать")[0] "сеанс")
         $cb = Must (FindByName $w "Скрыть занятые места" 10) "схема зала"
         $seats = @(FindAll $w (CondType $CT::Button) | Where-Object { $_.Current.Name -match '^\d+-\d+$' })
         $free = @($seats | Where-Object { $_.Current.IsEnabled })
