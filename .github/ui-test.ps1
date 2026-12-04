@@ -304,13 +304,13 @@ function Test-Cinema {
         Log "  поле поиска: $($search.Current.ClassName) / $($search.Current.AutomationId)"
         SetText $search "ветер"; Start-Sleep -Seconds 1
         Check ((Buttons $w "Подробнее").Count -eq 1 -and @(MovieTitles $w)[0] -eq "Северный ветер") "Поиск «ветер» (найдено фильмов: $((Buttons $w 'Подробнее').Count), текст поля: $($search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value))"
-        SetText $search ""; Start-Sleep -Seconds 1
-
-        $combo = Must (Find $w (CondId "SortBox")) "сортировка"
-        $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand(); Start-Sleep -Milliseconds 700
-        SelectItem (Must (Find $AE::RootElement (CondAnd (CondName "По рейтингу") (CondType $CT::ListItem)) 5) "пункт По рейтингу")
-        try { $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse() } catch {}
+        try { SetText $search "" } catch { Log "  [info] очистка поиска: $($_.Exception.Message)" }
         Start-Sleep -Seconds 1
+
+        # Сортировка: фокус на списке и стрелка вниз — выбирается «По рейтингу»
+        $combo = Must (Find $w (CondId "SortBox")) "сортировка"
+        $combo.SetFocus(); Start-Sleep -Milliseconds 500
+        [System.Windows.Forms.SendKeys]::SendWait("{DOWN}"); Start-Sleep -Seconds 1
         $t = @(MovieTitles $w)
         Check ($t[0] -eq "Драконья долина" -and $t[1] -eq "Звёздный рубеж") "Сортировка по рейтингу: $($t[0]), $($t[1])"
         Shot "cinema-sort-rating"
