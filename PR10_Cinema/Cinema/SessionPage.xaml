@@ -3,7 +3,7 @@
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Title="Выбор места">
     <StackPanel Margin="10">
-        <TextBlock x:Name="InfoText" FontSize="16" FontWeight="Bold"/>
+        <TextBlock x:Name="InfoText" FontSize="16"/>
         <TextBlock Text="Серые места заняты. Номер места: ряд-место." Margin="0,5,0,0"/>
 
         <CheckBox x:Name="HideCheckBox" Content="Скрыть занятые места" Margin="0,10,0,0"

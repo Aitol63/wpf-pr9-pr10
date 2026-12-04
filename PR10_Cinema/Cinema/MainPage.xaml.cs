@@ -36,7 +36,7 @@ namespace Cinema
                     movies = movies.OrderByDescending(m => m.Rating).ToList();
                 }
 
-                MoviesList.ItemsSource = movies;
+                MoviesGrid.ItemsSource = movies;
             }
         }
 
@@ -47,7 +47,7 @@ namespace Cinema
 
         private void SortBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (MoviesList != null)   // во время загрузки страницы список ещё не создан
+            if (MoviesGrid != null)   // во время загрузки страницы список ещё не создан
             {
                 LoadMovies();
             }

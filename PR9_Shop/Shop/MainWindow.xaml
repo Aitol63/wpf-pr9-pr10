@@ -4,7 +4,7 @@
         Title="Интернет-магазин" Height="600" Width="900">
     <DockPanel>
         <!-- Меню -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Background="LightGray">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
             <Button Content="Товары" Width="100" Margin="5" Click="Products_Click"/>
             <Button Content="Корзина" Width="100" Margin="5" Click="Cart_Click"/>
         </StackPanel>
