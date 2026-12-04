@@ -53,3 +53,22 @@ optionsBuilder.UseSqlServer(@"Server=(localdb)\MSSQLLocalDB;Database=ShopDb;Trus
 | `SessionPage` | места в зале, «Скрыть занятые места», «Оформить билет» |
 | `TicketPage` | данные билета и кнопка «Подтвердить» |
 | `ProfilePage` | данные аккаунта и все билеты |
+
+## Картинки
+
+Фотографии взяты с Wikimedia Commons (свободные лицензии):
+
+| Файл | Автор | Лицензия |
+|---|---|---|
+| headphones.png | Sprinno | CC0 |
+| smartphone.png | Acabashi | CC BY-SA 4.0 |
+| laptop.png | MayankMurthy0606 | CC BY-SA 4.0 |
+| watch.png | Cvmontuy | CC BY-SA 4.0 |
+| camera.png | Packer1028 | CC0 |
+| keyboard.png | MichaelMaggs | CC BY-SA 3.0 |
+| star_frontier.png | NASA / Terry White | общественное достояние |
+| lighthouse.png | Marco Leiter | CC BY-SA 4.0 |
+| city_cat.png | AdinaVoicu | CC0 |
+| north_wind.png | Ali Sabbagh | CC0 |
+| access_code.png | Markus Spiske | CC0 |
+| dragon_valley.png | Guillaume Speurt | CC BY-SA 2.0 |
