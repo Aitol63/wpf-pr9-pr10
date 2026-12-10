@@ -16,10 +16,10 @@ namespace Roguelike.Logic
         public static Weapon CreateRandomWeapon()
         {
             int number = Dice.Next(1, 4);
-            if (number == 1) return new Weapon("Кинжал", "/Images/dagger.png", 14);
-            if (number == 2) return new Weapon("Лук", "/Images/bow.png", 16);
-            if (number == 3) return new Weapon("Парные мечи", "/Images/sword.png", 20);
-            return new Weapon("Топор", "/Images/axe.png", 25);
+            if (number == 1) return new Weapon("Кинжал", "/Images/dagger.png", 18);
+            if (number == 2) return new Weapon("Лук", "/Images/bow.png", 22);
+            if (number == 3) return new Weapon("Парные мечи", "/Images/sword.png", 26);
+            return new Weapon("Топор", "/Images/axe.png", 30);
         }
 
         public static Armor CreateRandomArmor()

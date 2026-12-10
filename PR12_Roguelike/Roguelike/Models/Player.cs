@@ -9,9 +9,9 @@ namespace Roguelike.Models
         // Заморожен — пропускает следующий ход
         public bool IsFrozen { get; set; }
 
-        public Player() : base("Герой", 150)
+        public Player() : base("Герой", 300)
         {
-            Weapon = new Weapon("Старый нож", "/Images/fist.png", 10);
+            Weapon = new Weapon("Старый нож", "/Images/fist.png", 15);
             Armor = new Armor("Рубаха", "/Images/clothes.png", 2);
         }
 
