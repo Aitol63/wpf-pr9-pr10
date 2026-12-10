@@ -6,7 +6,7 @@
 param(
     [string]$Root = "out",
     [string]$OutDir = "screenshots",
-    [string[]]$Tests = @("Test-Shop", "Test-Cinema")
+    [string[]]$Tests = @("Test-Shop", "Test-Cinema", "Test-Builder")
 )
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
@@ -377,6 +377,91 @@ function Test-Cinema {
 
         Check ((SqlScalar "CinemaDb" "SELECT COUNT(*) FROM Tickets t JOIN Users u ON u.Id = t.UserId WHERE u.Login = 'ivan'") -eq 1) "БД: билет пользователя сохранён"
         Check ((SqlScalar "CinemaDb" "SELECT LEN(Password) FROM Users WHERE Login = 'ivan'") -eq 64) "БД: пароль хранится хэшем"
+    }
+    finally { StopApp $app }
+}
+
+# =====================================================================
+#  ПР №11 — «Собери сам»
+# =====================================================================
+function ListTexts($w, [string]$id) {
+    $list = Find $w (CondId $id)
+    @(FindAll $list (CondType $CT::ListItem) | ForEach-Object { $_.Current.Name })
+}
+function ChoosePart($w, [string]$search) {
+    Click (Must (FindButton $w "Добавить комплектующее" 10) "Добавить комплектующее")
+    $box = Must (Find $w (CondId "SearchBox") 10) "поиск"
+    SetText $box $search; Start-Sleep -Milliseconds 800
+    $buttons = @(Buttons $w "Выбрать")
+    if ($buttons.Count -ne 1) { Log "  [warn] по «$search» найдено $($buttons.Count)" }
+    Click $buttons[0]
+    Must (FindButton $w "Сохранить сборку" 10) "страница сборки" | Out-Null
+}
+function Test-Builder {
+    Log ""; Log "=== ПР11: Собери сам ==="
+    $app = StartApp (Join-Path $Root "builder\BuilderPC.exe") "Собери сам"
+    $w = $app.Win
+    try {
+        Must (FindButton $w "Сохранить сборку" 30) "страница сборки" | Out-Null
+        Check ((Find $w (CondId "TotalText")).Current.Name -eq "0 руб.") "Пустая сборка: цена 0 руб."
+        Check ((ListTexts $w "ProblemsList") -contains "Не выбрано: процессор") "Пустая сборка: «Не выбрано: процессор»"
+
+        # Страница выбора: поиск и фильтры
+        Click (FindButton $w "Добавить комплектующее")
+        Must (Find $w (CondId "SearchBox") 10) "страница выбора" | Out-Null
+        Start-Sleep -Seconds 2
+        Check ((Buttons $w "Выбрать").Count -eq 20) "Страница выбора: все 20 комплектующих"
+        Shot "builder-select"
+        SetText (Find $w (CondId "SearchBox")) "ryzen"; Start-Sleep -Milliseconds 800
+        Check ((Buttons $w "Выбрать").Count -eq 2) "Поиск «ryzen»: 2 процессора"
+        SetText (Find $w (CondId "SearchBox")) ""; Start-Sleep -Milliseconds 800
+        $m = Find $w (CondId "ManufacturerBox"); $m.SetFocus(); Start-Sleep -Milliseconds 300
+        $before = (Buttons $w "Выбрать").Count
+        [System.Windows.Forms.SendKeys]::SendWait("{DOWN}"); Start-Sleep -Milliseconds 800
+        $after = (Buttons $w "Выбрать").Count
+        Check ($after -gt 0 -and $after -lt $before) "Фильтр по производителю: $after из $before"
+        Shot "builder-filter"
+        [System.Windows.Forms.SendKeys]::SendWait("{HOME}"); Start-Sleep -Milliseconds 500
+        $t = Find $w (CondId "TypeBox"); $t.SetFocus(); Start-Sleep -Milliseconds 300
+        [System.Windows.Forms.SendKeys]::SendWait("{DOWN}"); Start-Sleep -Milliseconds 800
+        Check ((Buttons $w "Выбрать").Count -eq 3) "Фильтр по типу «Процессор»: 3"
+        Click (FindButton $w "Назад к сборке")
+
+        # Несовместимая сборка
+        foreach ($p in @("i5-14600K", "B650", "Fury", "CH160", "4090", "GX-750", "AK400", "990 PRO")) { ChoosePart $w $p }
+        $problems = ListTexts $w "ProblemsList"
+        Log ("  проблемы: " + ($problems -join " | "))
+        Check ([bool]($problems | Where-Object { $_ -like "Сокет процессора*" })) "Совместимость: сокет процессора и платы"
+        Check ([bool]($problems | Where-Object { $_ -like "*не помещается*" })) "Совместимость: форм-фактор платы и корпуса"
+        Check ([bool]($problems | Where-Object { $_ -like "*поддерживает DDR5, а выбрана память DDR4*" })) "Совместимость: тип памяти"
+        Check ([bool]($problems | Where-Object { $_ -like "Блок питания 750 Вт слабый*" })) "Совместимость: мощность блока питания"
+        Check ([bool](AllTexts $w | Where-Object { $_ -like "Сокет LGA1700*" })) "Характеристики видны в сборке"
+        Shot "builder-incompatible"
+        SetText (Find $w (CondId "NameBox")) "Тест"; SetText (Find $w (CondId "AuthorBox")) "Автотест"
+        Click (FindButton $w "Сохранить сборку"); OkDialog $app "нельзя сохранить" "Несовместимую сборку сохранить нельзя"
+
+        # Заменяем на совместимые
+        foreach ($p in @("7600", "Vengeance", "H5 Flow", "7800 XT")) { ChoosePart $w $p }
+        Check ((ListTexts $w "ProblemsList") -contains "Все комплектующие совместимы") "После замены: все совместимо"
+        Check ((Find $w (CondId "TotalText")).Current.Name -eq "239493 руб.") "Цена сборки 239493 руб. ($((Find $w (CondId 'TotalText')).Current.Name))"
+        Check (@(FindAll (Find $w (CondId "PartsGrid")) (CondType $CT::DataItem)).Count -eq 8) "В сборке 8 комплектующих"
+        Shot "builder-compatible"
+        SetText (Find $w (CondId "NameBox")) "Игровой ПК"; SetText (Find $w (CondId "AuthorBox")) "Иван"
+        Click (FindButton $w "Сохранить сборку"); OkDialog $app "сохранена" "Сборка сохранена"
+
+        # Сохранённые сборки
+        Click (FindButton $w "Сохранённые сборки")
+        $grid = Must (Find $w (CondId "AssembliesGrid") 10) "список сборок"
+        Start-Sleep -Seconds 1
+        $rows = @(FindAll $grid (CondType $CT::DataItem))
+        Check ($rows.Count -eq 6) "Сохранённые сборки: 6 (5 из скрипта + новая)"
+        SelectItem $rows[$rows.Count - 1]; Start-Sleep -Seconds 1
+        Check (@(FindAll (Find $w (CondId "PartsGrid")) (CondType $CT::DataItem)).Count -eq 8) "Состав сборки: 8 комплектующих"
+        Check ((Find $w (CondId "TotalText")).Current.Name -eq "Цена сборки: 239493 руб.") "Цена сохранённой сборки"
+        Shot "builder-saved"
+
+        Check ((SqlScalar "BuilderPC" "SELECT COUNT(*) FROM [assembly`$]") -eq 6) "БД: 6 сборок"
+        Check ((SqlScalar "BuilderPC" "SELECT COUNT(*) FROM [partassembly`$] pa JOIN [assembly`$] a ON a.id = pa.assemblyid WHERE a.name = N'Игровой ПК' AND a.author = N'Иван'") -eq 8) "БД: 8 комплектующих новой сборки"
     }
     finally { StopApp $app }
 }

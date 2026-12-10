@@ -16,15 +16,17 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Start LocalDB
+      - name: Start LocalDB and create BuilderPC database from the script
         shell: powershell
-        continue-on-error: true
-        run: sqllocaldb start MSSQLLocalDB; sqllocaldb info MSSQLLocalDB
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          sqlcmd -S "(localdb)\MSSQLLocalDB" -i PR11_BuilderPC\Database\BuilderPC.sql -f 65001 -b
       - name: Publish
         shell: pwsh
         run: |
           dotnet publish PR9_Shop/Shop/Shop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/shop
           dotnet publish PR10_Cinema/Cinema/Cinema.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/cinema
+          dotnet publish PR11_BuilderPC/BuilderPC/BuilderPC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/builder
       - name: UI test
         shell: powershell
         run: .\.github\ui-test.ps1 -Root out -OutDir screenshots
