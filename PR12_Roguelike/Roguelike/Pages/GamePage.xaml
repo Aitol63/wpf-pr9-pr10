@@ -51,7 +51,8 @@
                             <StackPanel Width="170" Margin="5">
                                 <Image Source="{Binding ImagePath}" Width="100" Height="100"/>
                                 <TextBlock Text="{Binding Name}" FontSize="16" HorizontalAlignment="Center"/>
-                                <ProgressBar Maximum="{Binding MaxHp}" Value="{Binding Hp}" Height="12" Foreground="Red"/>
+                                <!-- Mode=OneWay: полоска только показывает HP (менять HP из окна нельзя) -->
+                                <ProgressBar Maximum="{Binding MaxHp, Mode=OneWay}" Value="{Binding Hp, Mode=OneWay}" Height="12" Foreground="Red"/>
                                 <TextBlock Text="{Binding HpText}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{Binding StatsText}" HorizontalAlignment="Center"/>
                                 <TextBlock Text="{Binding AbilityText}" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
