@@ -512,7 +512,6 @@ function Test-Roguelike {
         Log "  ходов: $actions, максимальный этаж: $maxFloor, взято предметов: $took, защит: $defends"
         Check ($maxFloor -ge 2) "Этажи сменяются (дошли до $maxFloor)"
         Check ($shotBattle) "Был бой с врагами"
-        $log = @(FindAll (Find $w (CondId "LogList") 2) (CondType $CT::ListItem))
 
         $restart = FindButton $w "Начать заново" 15
         Check ([bool]$restart) "Герой погиб → страница окончания игры"
