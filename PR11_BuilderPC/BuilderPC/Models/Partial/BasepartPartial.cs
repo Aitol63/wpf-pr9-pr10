@@ -16,6 +16,19 @@ namespace BuilderPC.Models
             get { return Manufacturer.Name; }
         }
 
+        // Ссылка на картинку для показа.
+        // В базе картинки в формате .webp — WPF его не показывает.
+        // Сайт отдаёт ту же картинку в .jpg, если убрать окончание ".webp".
+        public string ImageUrl
+        {
+            get
+            {
+                if (Image.EndsWith(".webp"))
+                    return Image.Substring(0, Image.Length - 5);
+                return Image;
+            }
+        }
+
         // Цена текстом
         public string PriceText
         {

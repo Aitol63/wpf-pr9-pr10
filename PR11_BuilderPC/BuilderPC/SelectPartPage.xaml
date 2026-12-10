@@ -29,7 +29,7 @@
                 <DataGridTemplateColumn Header="Картинка">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <Image Source="{Binding Image}" Width="60" Height="60"/>
+                            <Image Source="{Binding ImageUrl}" Width="60" Height="60"/>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
