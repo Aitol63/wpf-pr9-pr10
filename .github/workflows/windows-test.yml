@@ -27,6 +27,7 @@ jobs:
           dotnet publish PR9_Shop/Shop/Shop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/shop
           dotnet publish PR10_Cinema/Cinema/Cinema.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/cinema
           dotnet publish PR11_BuilderPC/BuilderPC/BuilderPC.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/builder
+          dotnet publish PR12_Roguelike/Roguelike/Roguelike.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out/rogue
       - name: UI test
         shell: powershell
         run: .\.github\ui-test.ps1 -Root out -OutDir screenshots

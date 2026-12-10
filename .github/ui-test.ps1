@@ -6,7 +6,7 @@
 param(
     [string]$Root = "out",
     [string]$OutDir = "screenshots",
-    [string[]]$Tests = @("Test-Shop", "Test-Cinema", "Test-Builder")
+    [string[]]$Tests = @("Test-Shop", "Test-Cinema", "Test-Builder", "Test-Roguelike")
 )
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
@@ -463,6 +463,64 @@ function Test-Builder {
 
         Check ((SqlScalar "BuilderPC" "SELECT COUNT(*) FROM [assembly`$]") -eq 6) "БД: 6 сборок"
         Check ((SqlScalar "BuilderPC" "SELECT COUNT(*) FROM [partassembly`$] pa JOIN [assembly`$] a ON a.id = pa.assemblyid WHERE a.name = N'Игровой ПК' AND a.author = N'Иван'") -eq 8) "БД: 8 комплектующих новой сборки"
+    }
+    finally { StopApp $app }
+}
+
+# =====================================================================
+#  ПР №12 — Roguelike
+# =====================================================================
+function Test-Roguelike {
+    Log ""; Log "=== ПР12: Подземелье C# ==="
+    $app = StartApp (Join-Path $Root "rogue\Roguelike.exe") "Подземелье"
+    $w = $app.Win
+    try {
+        $start = Must (FindButton $w "Начать игру" 15) "меню"
+        Check (TextExists $w "Подземелье C#") "Меню: название игры"
+        Shot "rogue-menu"
+        Click $start
+        Must (FindButton $w "Атака" 10) "страница игры" | Out-Null
+        Check ((Find $w (CondId "FloorText")).Current.Name -eq "Этаж: 1") "Игра началась с этажа 1"
+        Check ([bool](Find $w (CondId "HpBar"))) "Есть полоска здоровья"
+        Check ([bool](Find $w (CondId "WeaponText")) -and [bool](Find $w (CondId "ArmorText"))) "Видно оружие и доспех"
+
+        $shotBattle = $false; $shotChest = $false; $shotBoss = $false; $maxFloor = 1; $actions = 0; $took = 0; $defends = 0
+        while ($actions -lt 600) {
+            $actions++
+            if (FindButton $w "Начать заново" 0) { break }
+            $floorEl = Find $w (CondId "FloorText") 2
+            if (-not $floorEl) { Start-Sleep -Milliseconds 300; continue }
+            $floor = [int]($floorEl.Current.Name -replace '\D', '')
+            if ($floor -gt $maxFloor) { $maxFloor = $floor }
+            $attack = FindButton $w "Атака" 1
+            $take = FindButton $w "Взять" 0
+            if ($attack -and $attack.Current.IsEnabled) {
+                if (-not $shotBattle) { Shot "rogue-battle"; $shotBattle = $true }
+                if (-not $shotBoss -and $floor % 10 -eq 0) { Shot "rogue-boss"; $shotBoss = $true }
+                if ($actions % 4 -eq 0) { Click (FindButton $w "Защита"); $defends++ } else { Click $attack }
+            }
+            elseif ($take) {
+                if (-not $shotChest) { Shot "rogue-chest"; $shotChest = $true }
+                Click $take; $took++
+            }
+            else {
+                $next = FindButton $w "Дальше" 1
+                if ($next -and $next.Current.IsEnabled) { Click $next }
+            }
+        }
+        Log "  ходов: $actions, максимальный этаж: $maxFloor, взято предметов: $took, защит: $defends"
+        Check ($maxFloor -ge 2) "Этажи сменяются (дошли до $maxFloor)"
+        Check ($shotBattle) "Был бой с врагами"
+        $log = @(FindAll (Find $w (CondId "LogList") 2) (CondType $CT::ListItem))
+
+        $restart = FindButton $w "Начать заново" 15
+        Check ([bool]$restart) "Герой погиб → страница окончания игры"
+        Check (TextExists $w "Вы погибли") "Сообщение «Вы погибли»"
+        Shot "rogue-gameover"
+        Click $restart
+        Check ((Find $w (CondId "FloorText") 10).Current.Name -eq "Этаж: 1") "«Начать заново» — новая игра с этажа 1"
+        Check (@(FindAll (Find $w (CondId "LogList")) (CondType $CT::ListItem)).Count -ge 2) "Журнал событий заполняется"
+        Shot "rogue-restart"
     }
     finally { StopApp $app }
 }
