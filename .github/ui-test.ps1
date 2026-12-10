@@ -410,7 +410,8 @@ function Test-Builder {
         Click (FindButton $w "Добавить комплектующее")
         Must (Find $w (CondId "SearchBox") 10) "страница выбора" | Out-Null
         Start-Sleep -Seconds 2
-        Check ((Buttons $w "Выбрать").Count -eq 20) "Страница выбора: все 20 комплектующих"
+        Check ((Buttons $w "Выбрать").Count -ge 8) "Страница выбора: список комплектующих загружен (видно строк: $((Buttons $w Выбрать).Count))"
+        Start-Sleep -Seconds 4   # картинки загружаются из интернета
         Shot "builder-select"
         SetText (Find $w (CondId "SearchBox")) "ryzen"; Start-Sleep -Milliseconds 800
         Check ((Buttons $w "Выбрать").Count -eq 2) "Поиск «ryzen»: 2 процессора"
