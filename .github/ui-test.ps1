@@ -73,10 +73,10 @@ function CondAnd($a, $b) { New-Object System.Windows.Automation.AndCondition($a,
 
 function Find($root, $cond, [int]$timeout = 20) {
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    while ($sw.Elapsed.TotalSeconds -lt $timeout) {
+    do {
         try { $e = $root.FindFirst($TS::Descendants, $cond); if ($e) { return $e } } catch {}
         Start-Sleep -Milliseconds 300
-    }
+    } while ($sw.Elapsed.TotalSeconds -lt $timeout)
     return $null
 }
 function FindAll($root, $cond) { return @($root.FindAll($TS::Descendants, $cond)) }
@@ -487,13 +487,13 @@ function Test-Roguelike {
         $shotBattle = $false; $shotChest = $false; $shotBoss = $false; $maxFloor = 1; $actions = 0; $took = 0; $defends = 0
         while ($actions -lt 600) {
             $actions++
-            if (FindButton $w "Начать заново" 0) { break }
+            if (FindButton $w "Начать заново" 1) { break }
             $floorEl = Find $w (CondId "FloorText") 2
             if (-not $floorEl) { Start-Sleep -Milliseconds 300; continue }
             $floor = [int]($floorEl.Current.Name -replace '\D', '')
             if ($floor -gt $maxFloor) { $maxFloor = $floor }
             $attack = FindButton $w "Атака" 1
-            $take = FindButton $w "Взять" 0
+            $take = FindButton $w "Взять" 1
             if ($attack -and $attack.Current.IsEnabled) {
                 if (-not $shotBattle) { Shot "rogue-battle"; $shotBattle = $true }
                 if (-not $shotBoss -and $floor % 10 -eq 0) { Shot "rogue-boss"; $shotBoss = $true }
