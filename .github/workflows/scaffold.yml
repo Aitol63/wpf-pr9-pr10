@@ -1,0 +1,27 @@
+name: Scaffold
+on:
+  push:
+    branches: [scaffold]
+jobs:
+  scaffold:
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Create database from script
+        shell: powershell
+        run: |
+          sqllocaldb start MSSQLLocalDB
+          sqlcmd -S "(localdb)\MSSQLLocalDB" -i PR11_BuilderPC\Database\BuilderPC.sql -f 65001 -b
+          sqlcmd -S "(localdb)\MSSQLLocalDB" -d BuilderPC -Q "SELECT COUNT(*) AS parts FROM [basepart$]"
+      - name: Scaffold
+        shell: pwsh
+        run: |
+          dotnet tool install --global dotnet-ef --version 8.0.11
+          dotnet ef dbcontext scaffold "Server=(localdb)\MSSQLLocalDB;Database=BuilderPC;Trusted_Connection=True;TrustServerCertificate=True" Microsoft.EntityFrameworkCore.SqlServer --project PR11_BuilderPC/BuilderPC/BuilderPC.csproj --output-dir Models --context BuilderPcContext --force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: PR11_BuilderPC/BuilderPC/Models
