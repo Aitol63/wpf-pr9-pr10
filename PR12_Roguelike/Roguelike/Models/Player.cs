@@ -11,7 +11,7 @@ namespace Roguelike.Models
 
         public Player() : base("Герой", 300)
         {
-            Weapon = new Weapon("Старый нож", "/Images/fist.png", 15);
+            Weapon = new Weapon("Кастет", "/Images/fist.png", 15);
             Armor = new Armor("Рубаха", "/Images/clothes.png", 2);
         }
 
