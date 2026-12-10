@@ -293,9 +293,9 @@ function Test-Cinema {
     try {
         Must (FindButton $w "Подробнее" 60) "фильмы" | Out-Null
         Check ((Buttons $w "Подробнее").Count -eq 6) "Главная: 6 фильмов сеткой"
-        Check (TextExists $w "8.4") "Видно рейтинг"
-        Check ([bool](AllTexts $w | Where-Object { $_ -match '^\d\d\.\d\d\.\d{4}$' })) "Видно дату начала показа"
-        Check (TextExists $w "12+") "Видно возрастной рейтинг"
+        Check (TextExists $w "Рейтинг: 8.4") "Видно рейтинг"
+        Check ([bool](AllTexts $w | Where-Object { $_ -like 'С *.*.20*' })) "Видно дату начала показа"
+        Check (TextExists $w "Возраст: 12+") "Видно возрастной рейтинг"
         $t = @(MovieTitles $w)
         Check ($t[0] -eq "Драконья долина") "Сортировка по названию: первый «$($t[0])»"
         Shot "cinema-main"
