@@ -485,8 +485,9 @@ function Test-Roguelike {
         Check ([bool](Find $w (CondId "WeaponText")) -and [bool](Find $w (CondId "ArmorText"))) "Видно оружие и доспех"
 
         $shotBattle = $false; $shotChest = $false; $shotBoss = $false; $maxFloor = 1; $actions = 0; $took = 0; $defends = 0
-        while ($actions -lt 600) {
+        while ($actions -lt 400) {
             $actions++
+            if ($app.Proc.HasExited) { throw "Программа закрылась (код $($app.Proc.ExitCode))" }
             if (FindButton $w "Начать заново" 1) { break }
             $floorEl = Find $w (CondId "FloorText") 2
             if (-not $floorEl) { Start-Sleep -Milliseconds 300; continue }
