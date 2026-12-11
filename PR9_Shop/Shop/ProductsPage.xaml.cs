@@ -12,7 +12,7 @@ namespace Shop
             // Загружаем товары из базы
             using (var db = new ShopContext())
             {
-                ProductsGrid.ItemsSource = db.Products.ToList();
+                ProductsList.ItemsSource = db.Products.ToList();
             }
         }
 
