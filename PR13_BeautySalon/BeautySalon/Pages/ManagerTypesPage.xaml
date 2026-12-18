@@ -1,0 +1,17 @@
+<Page x:Class="BeautySalon.ManagerTypesPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Типы товаров">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Добавить" Padding="10,3" Margin="0,0,5,5" Click="Add_Click"/>
+            <Button Content="Изменить" Padding="10,3" Margin="0,0,5,5" Click="Edit_Click"/>
+        </WrapPanel>
+        <DataGrid x:Name="TypesGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="№" Binding="{Binding Id}"/>
+                <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Page>

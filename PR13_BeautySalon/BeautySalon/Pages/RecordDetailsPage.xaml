@@ -1,0 +1,16 @@
+<Page x:Class="BeautySalon.RecordDetailsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Запись">
+    <StackPanel Margin="10" Width="400" HorizontalAlignment="Left">
+        <TextBlock Text="Информация о записи" FontSize="20"/>
+        <TextBlock x:Name="DateText" Margin="0,10,0,0"/>
+        <TextBlock x:Name="TimeText" Margin="0,5,0,0"/>
+        <TextBlock x:Name="ClientText" Margin="0,5,0,0"/>
+        <TextBlock x:Name="PhoneText" Margin="0,5,0,0"/>
+        <TextBlock x:Name="ServiceText" Margin="0,5,0,0"/>
+        <TextBlock x:Name="CommentText" Margin="0,5,0,0" TextWrapping="Wrap"/>
+        <TextBlock x:Name="StatusText" Margin="0,5,0,0"/>
+        <Button x:Name="DoneButton" Content="Завершить запись" Padding="10,3" Margin="0,10,0,0" HorizontalAlignment="Left" Click="Done_Click"/>
+    </StackPanel>
+</Page>

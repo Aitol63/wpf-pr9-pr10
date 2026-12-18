@@ -1,0 +1,23 @@
+<Page x:Class="BeautySalon.AdminPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Страница админа">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="Пользователи" FontSize="20"/>
+        <WrapPanel DockPanel.Dock="Top" Margin="0,10,0,5">
+            <Button Content="Добавить" Padding="10,3" Margin="0,0,5,5" Click="Add_Click"/>
+            <Button Content="Изменить (в том числе роль)" Padding="10,3" Margin="0,0,5,5" Click="Edit_Click"/>
+            <Button Content="Заморозить / разморозить" Padding="10,3" Margin="0,0,5,5" Click="Freeze_Click"/>
+            <Button Content="Удалить" Padding="10,3" Margin="0,0,5,5" Click="Delete_Click"/>
+        </WrapPanel>
+        <DataGrid x:Name="UsersGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Логин" Binding="{Binding Login}"/>
+                <DataGridTextColumn Header="ФИО" Binding="{Binding FullName}" Width="*"/>
+                <DataGridTextColumn Header="Телефон" Binding="{Binding Phone}"/>
+                <DataGridTextColumn Header="Роль" Binding="{Binding RoleName}"/>
+                <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Page>

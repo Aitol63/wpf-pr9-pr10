@@ -1,6 +1,5 @@
 namespace Roguelike.Models
 {
-    // Базовый класс предмета из сундука
     public abstract class Item
     {
         public string Name { get; private set; }
@@ -12,7 +11,6 @@ namespace Roguelike.Models
             ImagePath = imagePath;
         }
 
-        // Описание предмета — у каждого своё (полиморфизм)
         public abstract string Description { get; }
     }
 }

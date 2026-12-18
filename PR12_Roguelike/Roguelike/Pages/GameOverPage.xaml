@@ -2,7 +2,6 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Title="Конец игры">
-    <!-- Сообщение о проигрыше и кнопка «Начать заново» -->
     <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
         <Image Source="/Images/skeleton.png" Width="110" Height="110"/>
         <TextBlock Text="Вы погибли" FontSize="36" HorizontalAlignment="Center"/>

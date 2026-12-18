@@ -1,10 +1,7 @@
 namespace BuilderPC.Models
 {
-    // Дополнение к классу Parttype, который создал Entity Framework.
-    // Лежит в отдельном файле, поэтому при обновлении классов из базы не пропадёт.
     public partial class Parttype
     {
-        // Название типа на русском
         public string RussianName
         {
             get

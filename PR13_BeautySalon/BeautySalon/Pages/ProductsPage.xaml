@@ -1,0 +1,52 @@
+<Page x:Class="BeautySalon.ProductsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Товары">
+    <DockPanel Margin="10">
+        <WrapPanel DockPanel.Dock="Top">
+            <TextBlock Text="Поиск:" VerticalAlignment="Center"/>
+            <TextBox x:Name="SearchBox" Width="150" Margin="5,0,15,5" TextChanged="Filter_Changed"/>
+            <TextBlock Text="Тип:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="TypeBox" Width="140" Margin="5,0,15,5" SelectionChanged="Filter_Changed"/>
+            <TextBlock Text="Производитель:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="ManufacturerBox" Width="140" Margin="5,0,15,5" SelectionChanged="Filter_Changed"/>
+            <TextBlock Text="Сортировка:" VerticalAlignment="Center"/>
+            <ComboBox x:Name="SortBox" Width="190" Margin="5,0,15,5" SelectionChanged="Filter_Changed"/>
+            <Button Content="Корзина" Padding="10,0" Margin="0,0,0,5" Click="Cart_Click"/>
+        </WrapPanel>
+
+        <ScrollViewer>
+            <ItemsControl x:Name="ProductsList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="Gray" BorderThickness="1" Margin="5" Padding="5" Width="190">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasBigDiscount}" Value="True">
+                                            <Setter Property="Background" Value="#FFF3B0"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <Image Source="{Binding ImagePath}" Height="80"/>
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding FinalPriceText}"/>
+                                <TextBlock Text="{Binding DiscountText}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Rating, StringFormat=Оценка: {0}}"/>
+                                <Button Content="Подробнее" Margin="0,5,0,0" Tag="{Binding Id}" Click="Details_Click"/>
+                                <Button Content="В корзину" Margin="0,3,0,0" Tag="{Binding Id}" Click="AddToCart_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Page>

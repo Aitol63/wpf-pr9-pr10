@@ -1,0 +1,25 @@
+<Page x:Class="BeautySalon.ManagerProductsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Товары">
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top">
+            <Button Content="Добавить" Padding="10,3" Margin="0,0,5,5" Click="Add_Click"/>
+            <Button Content="Изменить" Padding="10,3" Margin="0,0,5,5" Click="Edit_Click"/>
+            <Button Content="Удалить" Padding="10,3" Margin="0,0,5,5" Click="Delete_Click"/>
+            <Button Content="Заморозить / разморозить" Padding="10,3" Margin="0,0,5,5" Click="Freeze_Click"/>
+            <Button Content="Скидка" Padding="10,3" Margin="0,0,5,5" Click="Discount_Click"/>
+        </WrapPanel>
+        <DataGrid x:Name="ProductsGrid" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="Тип" Binding="{Binding TypeName}"/>
+                <DataGridTextColumn Header="Производитель" Binding="{Binding ManufacturerName}"/>
+                <DataGridTextColumn Header="Цена" Binding="{Binding Price, StringFormat={}{0:0}}"/>
+                <DataGridTextColumn Header="Скидка %" Binding="{Binding Discount}"/>
+                <DataGridTextColumn Header="Оценка" Binding="{Binding Rating}"/>
+                <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Page>

@@ -1,24 +1,17 @@
 namespace BuilderPC.Models
 {
-    // Дополнение к классу Basepart (комплектующее), который создал Entity Framework.
-    // Здесь только свойства «для вывода»: они ничего не хранят в базе, а собирают текст из данных.
     public partial class Basepart
     {
-        // Тип комплектующего на русском
         public string TypeName
         {
             get { return Parttype.RussianName; }
         }
 
-        // Название производителя
         public string ManufacturerName
         {
             get { return Manufacturer.Name; }
         }
 
-        // Ссылка на картинку для показа.
-        // В базе картинки в формате .webp — WPF его не показывает.
-        // Сайт отдаёт ту же картинку в .jpg, если убрать окончание ".webp".
         public string ImageUrl
         {
             get
@@ -29,13 +22,11 @@ namespace BuilderPC.Models
             }
         }
 
-        // Цена текстом
         public string PriceText
         {
             get { return Price.ToString("0") + " руб."; }
         }
 
-        // Характеристики — зависят от типа комплектующего
         public string Characteristics
         {
             get

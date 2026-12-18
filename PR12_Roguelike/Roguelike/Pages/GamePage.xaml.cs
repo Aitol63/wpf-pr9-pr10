@@ -6,7 +6,6 @@ using Roguelike.Models;
 
 namespace Roguelike.Pages
 {
-    // Страница только показывает игру и передаёт нажатия кнопок в класс Game
     public partial class GamePage : Page
     {
         private Game game;
@@ -19,7 +18,6 @@ namespace Roguelike.Pages
             Refresh();
         }
 
-        // Обновить всё на экране по текущему состоянию игры
         private void Refresh()
         {
             if (game.IsOver)
@@ -30,20 +28,17 @@ namespace Roguelike.Pages
 
             var player = game.Player;
 
-            // Панель персонажа
             FloorText.Text = "Этаж: " + game.Floor;
             HpBar.Maximum = player.MaxHp;
             HpBar.Value = player.Hp;
             HpText.Text = player.Hp + " / " + player.MaxHp;
             FrozenText.Visibility = player.IsFrozen ? Visibility.Visible : Visibility.Collapsed;
 
-            // Инвентарь
             WeaponImage.Source = LoadImage(player.Weapon.ImagePath);
             WeaponText.Text = player.Weapon.Description;
             ArmorImage.Source = LoadImage(player.Armor.ImagePath);
             ArmorText.Text = player.Armor.Description;
 
-            // Комната: враги, сундук или пусто
             var aliveEnemies = game.Enemies.Where(e => e.IsAlive).ToList();
             EnemiesList.ItemsSource = aliveEnemies;
             EnemiesList.Visibility = game.InBattle ? Visibility.Visible : Visibility.Collapsed;
@@ -54,7 +49,6 @@ namespace Roguelike.Pages
                 NewItemImage.Source = LoadImage(game.FoundItem.ImagePath);
                 NewItemText.Text = game.FoundItem.Description;
 
-                // Показываем то, что сейчас надето того же вида
                 Item current = player.Armor;
                 if (game.FoundItem is Weapon)
                 {
@@ -70,12 +64,10 @@ namespace Roguelike.Pages
 
             EmptyText.Visibility = !game.InBattle && game.FoundItem == null ? Visibility.Visible : Visibility.Collapsed;
 
-            // Кнопки
             AttackButton.IsEnabled = game.InBattle;
             DefendButton.IsEnabled = game.InBattle;
             NextButton.IsEnabled = game.CanGoNext;
 
-            // Прокрутить журнал вниз
             if (LogList.Items.Count > 0)
             {
                 LogList.ScrollIntoView(LogList.Items[LogList.Items.Count - 1]);
@@ -89,7 +81,7 @@ namespace Roguelike.Pages
 
         private void Attack_Click(object sender, RoutedEventArgs e)
         {
-            var target = EnemiesList.SelectedItem as Enemy;   // выбранный враг (или первый живой)
+            var target = EnemiesList.SelectedItem as Enemy;
             game.Attack(target);
             Refresh();
         }

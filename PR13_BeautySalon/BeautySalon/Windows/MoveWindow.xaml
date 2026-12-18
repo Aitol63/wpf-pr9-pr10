@@ -1,0 +1,10 @@
+<Window x:Class="BeautySalon.MoveWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Перенести запись" Height="450" Width="360" WindowStartupLocation="CenterScreen">
+    <DockPanel Margin="15">
+        <TextBlock x:Name="InfoText" DockPanel.Dock="Top" TextWrapping="Wrap"/>
+        <Button DockPanel.Dock="Bottom" Content="Перенести" Padding="10,3" Margin="0,10,0,0" HorizontalAlignment="Left" Click="Move_Click"/>
+        <ListBox x:Name="SlotsList" DisplayMemberPath="FullDateText" Margin="0,10,0,0"/>
+    </DockPanel>
+</Window>
