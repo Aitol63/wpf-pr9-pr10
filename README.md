@@ -114,10 +114,6 @@ dotnet run --project PR13_BeautySalon\BeautySalon
 
 ---
 
-## Как посмотреть базу
-
-В Visual Studio: **Вид → Обозреватель объектов SQL Server** → `(localdb)\MSSQLLocalDB` → **Базы данных** → `ShopDb` / `CinemaDb` → **Таблицы** → правой кнопкой → **Просмотр данных**.
-
 ## Из чего состоит проект
 
 **PR9_Shop**
