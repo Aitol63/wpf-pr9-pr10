@@ -6,7 +6,7 @@
 param(
     [string]$Root = "out",
     [string]$OutDir = "screenshots",
-    [string[]]$Tests = @("Test-Shop", "Test-Cinema", "Test-Builder", "Test-Roguelike")
+    [string[]]$Tests = @("Test-Shop", "Test-Cinema", "Test-Builder", "Test-Roguelike", "Test-Salon")
 )
 
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, System.Windows.Forms
@@ -521,6 +521,347 @@ function Test-Roguelike {
         Check ((Find $w (CondId "FloorText") 10).Current.Name -eq "Этаж: 1") "«Начать заново» — новая игра с этажа 1"
         Check (@(FindAll (Find $w (CondId "LogList")) (CondType $CT::ListItem)).Count -ge 2) "Журнал событий заполняется"
         Shot "rogue-restart"
+    }
+    finally { StopApp $app }
+}
+
+function FindWindow($app, [string]$title, [int]$timeout = 10) {
+    $c = CondAnd (New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $app.Proc.Id)) (CondName $title)
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $e = $AE::RootElement.FindFirst($TS::Children, $c)
+        if ($e) { Start-Sleep -Milliseconds 500; return $e }
+        Start-Sleep -Milliseconds 300
+    } while ($sw.Elapsed.TotalSeconds -lt $timeout)
+    return $null
+}
+function YesDialog($app, [string]$expect, [string]$what) {
+    $dlg = FindDialog $app.Proc 10
+    $text = if ($dlg) { DialogText $dlg } else { "" }
+    Check ($dlg -and $text -like "*$expect*") "$what (вопрос: $text)"
+    if ($dlg) { AnswerDialog $dlg @("Yes") | Out-Null }
+}
+function Rows($el) { @(FindAll $el (CondType $CT::DataItem)) }
+function GridRows($w, [string]$id) { Rows (Find $w (CondId $id) 10) }
+function ComboDown($w, [string]$id, [int]$times = 1) {
+    $cb = Must (Find $w (CondId $id) 10) $id
+    $cb.SetFocus(); Start-Sleep -Milliseconds 300
+    for ($i = 0; $i -lt $times; $i++) { [System.Windows.Forms.SendKeys]::SendWait("{DOWN}"); Start-Sleep -Milliseconds 300 }
+    Start-Sleep -Milliseconds 600
+}
+function SalonLogin($app, $w, [string]$login, [string]$password) {
+    $logout = FindButton $w "Выход" 1
+    if ($logout) { Click $logout; Start-Sleep -Seconds 1 }
+    Click (Must (FindButton $w "Вход" 10) "Вход")
+    SetText (Must (Find $w (CondId "LoginBox") 10) "логин") $login
+    SetText (Must (Find $w (CondId "PasswordBox") 10) "пароль") $password
+    Click (FindButton $w "Войти")
+    Start-Sleep -Seconds 1
+}
+function SalonSql([string]$sql) { SqlScalar "BeautySalonDb" $sql }
+
+function Test-Salon {
+    Log ""; Log "=== ПР13: Космическая ложа ==="
+    $app = StartApp (Join-Path $Root "salon\BeautySalon.exe") "Космическая ложа"
+    $w = $app.Win
+    try {
+        Must (Find $w (CondId "ServicesList") 60) "главная страница" | Out-Null
+        $services = @(FindAll (Find $w (CondId "ServicesList")) (CondType $CT::ListItem))
+        Check ($services.Count -eq 6) "Главная: 6 типов услуг ($($services.Count))"
+        $masters = @(FindAll (Find $w (CondId "MastersList")) (CondType $CT::ListItem))
+        Check ($masters.Count -eq 3) "Главная: 3 мастера ($($masters.Count))"
+        Check ((FindButton $w "Назад" 2) -ne $null) "Есть кнопка «Назад»"
+        Check ((FindButton $w "Вход" 2) -ne $null -and (FindButton $w "Товары" 2) -ne $null) "Есть кнопки «Вход» и «Товары»"
+        Check ($null -eq (FindButton $w "Аккаунт" 1)) "Без входа кнопки «Аккаунт» нет"
+        Shot "salon-main"
+
+        SelectItem (Must (Find $w (CondAnd (CondName "Маникюр") (CondType $CT::ListItem))) "услуга Маникюр")
+        Start-Sleep -Seconds 1
+        $masters = @(FindAll (Find $w (CondId "MastersList")) (CondType $CT::ListItem))
+        Check ($masters.Count -eq 2) "Фильтр по услуге «Маникюр»: 2 мастера ($($masters.Count))"
+        SelectItem (Must (Find $w (CondAnd (CondName "Мария Лунина") (CondType $CT::ListItem))) "мастер")
+        Click (FindButton $w "Показать записи")
+        $sign = @(Buttons $w "Записаться")
+        Check ($sign.Count -gt 10) "Страница записей: свободное время мастера ($($sign.Count))"
+        Check ([bool](Find $w (CondId "DatePick") 5)) "Есть выбор даты"
+        Shot "salon-records"
+        Click $sign[0]
+        OkDialog $app "войдите" "Без входа записаться нельзя"
+        Check ([bool](Find $w (CondId "LoginBox") 10)) "Открылась страница входа"
+
+        SetText (Find $w (CondId "LoginBox")) "client"
+        SetText (Find $w (CondId "PasswordBox")) "wrong"
+        Click (FindButton $w "Войти"); OkDialog $app "Неверный" "Неверный пароль отклонён"
+        SetText (Find $w (CondId "PasswordBox")) "client123"
+        Click (FindButton $w "Войти")
+        Start-Sleep -Seconds 1
+        Check (TextExists $w "Ольга Иванова (Клиент)") "Вход клиентом"
+        Check ((FindButton $w "Аккаунт" 5) -ne $null) "После входа появилась кнопка «Аккаунт»"
+
+        SelectItem (Must (Find $w (CondAnd (CondName "Маникюр") (CondType $CT::ListItem))) "услуга")
+        Start-Sleep -Seconds 1
+        SelectItem (Must (Find $w (CondAnd (CondName "Мария Лунина") (CondType $CT::ListItem))) "мастер")
+        Click (FindButton $w "Показать записи")
+        $sign = @(Buttons $w "Записаться")
+        Click $sign[0]
+        Must (Find $w (CondId "CommentBox") 10) "страница записи" | Out-Null
+        SetText (Find $w (CondId "CommentBox")) "Первый раз у вас"
+        Shot "salon-appointment"
+        Click (FindButton $w "Записаться")
+        YesDialog $app "точно" "Подтверждение записи"
+        OkDialog $app "записаны" "Запись оформлена"
+        Check ((SalonSql "SELECT COUNT(*) FROM Appointments a JOIN Users u ON u.Id = a.ClientId WHERE u.Login = 'client' AND a.Status = N'Записан'") -eq 3) "БД: у клиента 3 активные записи"
+        Check ((SalonSql "SELECT COUNT(*) FROM Appointments WHERE Comment = N'Первый раз у вас'") -eq 1) "БД: комментарий сохранён"
+
+        Click (FindButton $w "Аккаунт")
+        Must (Find $w (CondId "AppointmentsGrid") 10) "аккаунт" | Out-Null
+        Start-Sleep -Seconds 1
+        Check ((GridRows $w "AppointmentsGrid").Count -eq 4) "Аккаунт: 4 записи в истории ($((GridRows $w 'AppointmentsGrid').Count))"
+        Check (TextExists $w "Выполнена") "Аккаунт: есть выполненная запись"
+        Shot "salon-account"
+
+        Click (FindButton $w "Товары")
+        Must (Find $w (CondId "SearchBox") 10) "товары" | Out-Null
+        Start-Sleep -Seconds 1
+        Check ((Buttons $w "В корзину").Count -eq 12) "Товары: 12 карточек ($((Buttons $w 'В корзину').Count))"
+        Shot "salon-products"
+        $search = Find $w (CondId "SearchBox")
+        SetText $search "помада"; Start-Sleep -Milliseconds 800
+        Check ((Buttons $w "В корзину").Count -eq 2) "Поиск «помада»: 2 товара"
+        SetText $search "крем для лица"; Start-Sleep -Milliseconds 800
+        Check ((Buttons $w "В корзину").Count -eq 1) "Поиск «крем для лица»: 1 товар"
+        Click (FindButton $w "Подробнее")
+        $pw = FindWindow $app "Информация о товаре"
+        Check ([bool]$pw) "Товар открылся в новом окне"
+        if ($pw) {
+            Check (TextExists $pw "Цена: 1161 руб.") "В окне товара цена со скидкой 10%"
+            Shot "salon-product-window"
+            Click (FindButton $pw "Закрыть")
+        }
+        Click (FindButton $w "В корзину"); OkDialog $app "добавлен" "Товар добавлен в корзину"
+        Click (FindButton $w "В корзину"); OkDialog $app "добавлен" "Товар добавлен ещё раз"
+        SetText $search ""; Start-Sleep -Milliseconds 800
+        ComboDown $w "SortBox" 1
+        Check ((Buttons $w "В корзину").Count -eq 12) "Сортировка по оценке не теряет товары"
+
+        Click (FindButton $w "Корзина")
+        Must (Find $w (CondId "CartList") 10) "корзина" | Out-Null
+        Start-Sleep -Seconds 1
+        Check (TextExists $w "Итого: 2322 руб.") "Корзина: 2 × 1161 = 2322"
+        Click (FindButton $w "+"); Start-Sleep -Milliseconds 500
+        Check (TextExists $w "Итого: 3483 руб.") "Кнопка «+»: 3483"
+        Click (FindButton $w "-"); Start-Sleep -Milliseconds 500
+        Check (TextExists $w "Итого: 2322 руб.") "Кнопка «-»: 2322"
+        Shot "salon-cart"
+        Click (FindButton $w "Оформить заказ")
+        $ow = FindWindow $app "Оформление заказа"
+        Check ([bool]$ow) "Заказ оформляется в новом окне"
+        if ($ow) {
+            Shot "salon-order-window"
+            Click (FindButton $ow "Заказать")
+            OkDialog $app "оформлен" "Заказ оформлен"
+        }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Orders") -eq 1) "БД: заказ сохранён"
+        Check ([int](SalonSql "SELECT Total FROM Orders") -eq 2322) "БД: сумма заказа 2322"
+        Check ((SalonSql "SELECT COUNT(*) FROM CartItems") -eq 0) "БД: корзина очищена"
+        Check ((SalonSql "SELECT COUNT(*) FROM Orders WHERE DeliveryDate <= DATEADD(day, 7, CAST(GETDATE() AS date))") -eq 1) "БД: день получения не позже чем через 7 дней"
+
+        SalonLogin $app $w "master1" "master123"
+        Check (TextExists $w "Анна Королёва (Мастер)") "Вход мастером"
+        Check ($null -eq (FindButton $w "Аккаунт" 1)) "У мастера нет страницы клиента"
+        Click (FindButton $w "Страница мастера")
+        Must (Find $w (CondId "AppointmentsGrid") 10) "страница мастера" | Out-Null
+        Start-Sleep -Seconds 1
+        Check ((GridRows $w "AppointmentsGrid").Count -eq 2) "Мастер видит свои записи: 2"
+        Shot "salon-master"
+        Click (FindButton $w "Сохранить услуги"); OkDialog $app "сохранён" "Список услуг мастера сохранён"
+        Check ((SalonSql "SELECT COUNT(*) FROM MasterServices ms JOIN Users u ON u.Id = ms.MasterId WHERE u.Login = 'master1'") -eq 3) "БД: у мастера 3 услуги"
+        $details = @(Buttons $w "Подробнее")
+        Click $details[$details.Count - 1]
+        Must (FindButton $w "Завершить запись" 10) "подробности записи" | Out-Null
+        Check (TextExists $w "Клиент: Ольга Иванова") "Подробности: ФИО клиента"
+        Check (TextExists $w "Телефон: 89991112233") "Подробности: телефон клиента"
+        Check (TextExists $w "Услуга: Стрижка") "Подробности: услуга"
+        Shot "salon-record"
+        Click (FindButton $w "Завершить запись"); OkDialog $app "завершена" "Запись завершена"
+        Check ((SalonSql "SELECT COUNT(*) FROM Appointments WHERE Status = N'Выполнена'") -eq 2) "БД: две выполненные записи"
+
+        SalonLogin $app $w "manager" "manager123"
+        Check (TextExists $w "Светлана Менеджерова (Менеджер)") "Вход менеджером"
+        Click (FindButton $w "Страница менеджера")
+        $frame = Must (Find $w (CondId "ListFrame") 10) "список менеджера"
+        Must (Find $w (CondId "AppointmentsGrid") 10) "записи менеджера" | Out-Null
+        Start-Sleep -Seconds 1
+        $rows = GridRows $w "AppointmentsGrid"
+        Check ($rows.Count -eq 3) "Менеджер: 3 активные записи ($($rows.Count))"
+        Shot "salon-manager-appointments"
+        SelectItem $rows[0]
+        Click (FindButton $frame "Отменить запись")
+        YesDialog $app "Отменить" "Подтверждение отмены"
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Appointments WHERE Status = N'Отменена'") -eq 1) "БД: запись отменена"
+        $rows = GridRows $w "AppointmentsGrid"
+        Check ($rows.Count -eq 2) "После отмены осталось 2 записи"
+        SelectItem $rows[0]
+        Click (FindButton $frame "Перенести запись")
+        $mw = FindWindow $app "Перенести запись"
+        Check ([bool]$mw) "Перенос записи в новом окне"
+        if ($mw) {
+            $slots = @(FindAll $mw (CondType $CT::ListItem))
+            SelectItem $slots[0]
+            Click (FindButton $mw "Перенести")
+            OkDialog $app "перенесена" "Запись перенесена"
+        }
+        Check ((SalonSql "SELECT COUNT(*) FROM Appointments WHERE Status = N'Записан'") -eq 2) "БД: активных записей по-прежнему 2"
+
+        ComboDown $w "StatusBox" -1
+        $cb = Find $w (CondId "StatusBox"); $cb.SetFocus(); [System.Windows.Forms.SendKeys]::SendWait("{UP}"); Start-Sleep -Seconds 1
+        $rows = GridRows $w "AppointmentsGrid"
+        Check ($rows.Count -gt 50) "Фильтр «Свободна»: свободное время ($($rows.Count))"
+        SelectItem $rows[0]
+        Click (FindButton $frame "Записать клиента")
+        $bw = FindWindow $app "Записать клиента"
+        Check ([bool]$bw) "Запись клиента в новом окне"
+        if ($bw) {
+            SetText (Find $bw (CondId "SearchBox")) "Иван"; Start-Sleep -Milliseconds 800
+            $clients = @(FindAll $bw (CondType $CT::ListItem))
+            Check ($clients.Count -eq 1) "Поиск клиента по ФИО «Иван»: найден 1"
+            SelectItem $clients[0]
+            Shot "salon-book-client"
+            Click (FindButton $bw "Записать")
+            OkDialog $app "записан" "Клиент записан"
+        }
+        Check ((SalonSql "SELECT COUNT(*) FROM Appointments WHERE Status = N'Записан'") -eq 3) "БД: снова 3 активные записи"
+
+        Click (FindButton $frame "Заказы")
+        Must (Find $w (CondId "OrdersGrid") 10) "заказы" | Out-Null
+        Start-Sleep -Seconds 1
+        $orders = GridRows $w "OrdersGrid"
+        Check ($orders.Count -eq 1) "Менеджер видит заказ клиента"
+        Shot "salon-manager-orders"
+        SelectItem $orders[0]
+        Click (FindButton $frame "Заказ выдан")
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Orders WHERE Status = N'Выдан'") -eq 1) "БД: заказ выдан"
+
+        Click (FindButton $frame "Товары")
+        Must (Find $w (CondId "ProductsGrid") 10) "товары менеджера" | Out-Null
+        Start-Sleep -Seconds 1
+        $products = GridRows $w "ProductsGrid"
+        Check ($products.Count -eq 12) "Менеджер: 12 товаров в списке"
+        Shot "salon-manager-products"
+        SelectItem $products[0]
+        Click (FindButton $frame "Заморозить / разморозить"); Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Products WHERE IsFrozen = 1") -eq 1) "БД: товар заморожен"
+        SelectItem (GridRows $w "ProductsGrid")[0]
+        Click (FindButton $frame "Заморозить / разморозить"); Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Products WHERE IsFrozen = 1") -eq 0) "БД: товар разморожен"
+        SelectItem (GridRows $w "ProductsGrid")[0]
+        Click (FindButton $frame "Скидка")
+        $iw = FindWindow $app "Ввод"
+        Check ([bool]$iw) "Скидка вводится в окне"
+        if ($iw) { SetText (Find $iw (CondId "InputBox")) "50"; Click (FindButton $iw "Сохранить") }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Products WHERE Discount = 50") -eq 1) "БД: скидка 50% установлена"
+        Click (FindButton $frame "Добавить")
+        $pe = FindWindow $app "Новый товар"
+        Check ([bool]$pe) "Новый товар добавляется в окне"
+        if ($pe) {
+            SetText (Find $pe (CondId "NameBox")) "Тестовая помада"
+            SetText (Find $pe (CondId "PriceBox")) "500"
+            Shot "salon-product-edit"
+            Click (FindButton $pe "Сохранить")
+        }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Products") -eq 13) "БД: добавлен 13-й товар"
+        Check ((GridRows $w "ProductsGrid").Count -eq 13) "В списке 13 товаров"
+
+        Click (FindButton $frame "Производители")
+        Must (Find $w (CondId "ManufacturersGrid") 10) "производители" | Out-Null
+        Click (FindButton $frame "Добавить")
+        $iw = FindWindow $app "Ввод"
+        if ($iw) { SetText (Find $iw (CondId "InputBox")) "Тест Бренд"; Click (FindButton $iw "Сохранить") }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Manufacturers") -eq 5) "БД: добавлен производитель"
+
+        Click (FindButton $frame "Типы товаров")
+        Must (Find $w (CondId "TypesGrid") 10) "типы" | Out-Null
+        Click (FindButton $frame "Добавить")
+        $iw = FindWindow $app "Ввод"
+        if ($iw) { SetText (Find $iw (CondId "InputBox")) "Тест Тип"; Click (FindButton $iw "Сохранить") }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM ProductTypes") -eq 5) "БД: добавлен тип товара"
+
+        Click (FindButton $frame "Услуги")
+        Must (Find $w (CondId "ServicesGrid") 10) "услуги" | Out-Null
+        Click (FindButton $frame "Добавить")
+        $iw = FindWindow $app "Ввод"
+        if ($iw) { SetText (Find $iw (CondId "InputBox")) "Тест Услуга"; Click (FindButton $iw "Сохранить") }
+        $iw = FindWindow $app "Ввод"
+        if ($iw) { SetText (Find $iw (CondId "InputBox")) "1000"; Click (FindButton $iw "Сохранить") }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM ServiceTypes WHERE Name = N'Тест Услуга' AND Price = 1000") -eq 1) "БД: добавлена услуга"
+        Shot "salon-manager-services"
+
+        Click (FindButton $w "Выход")
+        Click (FindButton $w "Регистрация")
+        SetText (Must (Find $w (CondId "FullNameBox") 10) "ФИО") "Тест Регистрация"
+        SetText (Find $w (CondId "PhoneBox")) "89990009900"
+        SetText (Find $w (CondId "LoginBox")) "reg1"
+        SetText (Find $w (CondId "PasswordBox")) "1234"
+        Shot "salon-register"
+        Click (FindButton $w "Зарегистрироваться"); OkDialog $app "успешно" "Регистрация"
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Users u JOIN Roles r ON r.Id = u.RoleId WHERE u.Login = 'reg1' AND r.Name = N'Клиент'") -eq 1) "БД: зарегистрирован клиент"
+
+        SalonLogin $app $w "admin" "admin123"
+        Check (TextExists $w "Администратор Системы (Администратор)") "Вход администратором"
+        Click (FindButton $w "Страница админа")
+        Must (Find $w (CondId "UsersGrid") 10) "страница админа" | Out-Null
+        Start-Sleep -Seconds 1
+        Check ((GridRows $w "UsersGrid").Count -eq 8) "Админ видит 8 пользователей"
+        Shot "salon-admin"
+        Click (FindButton $w "Добавить")
+        $uw = FindWindow $app "Новый пользователь"
+        Check ([bool]$uw) "Новый пользователь добавляется в окне"
+        if ($uw) {
+            SetText (Find $uw (CondId "LoginBox")) "newmaster"
+            SetText (Find $uw (CondId "PasswordBox")) "1234"
+            SetText (Find $uw (CondId "FullNameBox")) "Новый Мастер"
+            SetText (Find $uw (CondId "PhoneBox")) "89990001122"
+            Click (FindButton $uw "Сохранить")
+        }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Users") -eq 9) "БД: 9 пользователей"
+        $rows = GridRows $w "UsersGrid"
+        SelectItem $rows[$rows.Count - 1]
+        Click (FindButton $w "Изменить (в том числе роль)")
+        $uw = FindWindow $app "Пользователь"
+        if ($uw) {
+            ComboDown $uw "RoleBox" 1
+            Click (FindButton $uw "Сохранить")
+        }
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Users u JOIN Roles r ON r.Id = u.RoleId WHERE u.Login = 'newmaster' AND r.Name = N'Мастер'") -eq 1) "БД: роль пользователя изменена на «Мастер»"
+        $rows = GridRows $w "UsersGrid"
+        SelectItem $rows[$rows.Count - 1]
+        Click (FindButton $w "Заморозить / разморозить"); Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Users WHERE IsFrozen = 1") -eq 1) "БД: пользователь заморожен"
+        Shot "salon-admin-users"
+
+        SalonLogin $app $w "newmaster" "1234"
+        OkDialog $app "заморожен" "Замороженный пользователь не может войти"
+        SalonLogin $app $w "admin" "admin123"
+        Click (FindButton $w "Страница админа")
+        Must (Find $w (CondId "UsersGrid") 10) "страница админа" | Out-Null
+        Start-Sleep -Seconds 1
+        $rows = GridRows $w "UsersGrid"
+        SelectItem $rows[$rows.Count - 1]
+        Click (FindButton $w "Удалить")
+        YesDialog $app "Удалить" "Подтверждение удаления"
+        Start-Sleep -Seconds 1
+        Check ((SalonSql "SELECT COUNT(*) FROM Users") -eq 8) "БД: пользователь удалён"
     }
     finally { StopApp $app }
 }
