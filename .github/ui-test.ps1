@@ -237,8 +237,8 @@ function Test-Shop {
     $app = StartApp (Join-Path $Root "shop\Shop.exe") "Интернет-магазин"
     $w = $app.Win
     try {
-        Must (FindButton $w "Добавить в корзину" 60) "товары" | Out-Null
-        $add = Buttons $w "Добавить в корзину"
+        Must (FindButton $w "В корзину" 60) "товары" | Out-Null
+        $add = Buttons $w "В корзину"
         Check ($add.Count -eq 6) "Страница товаров: 6 товаров с кнопкой (найдено $($add.Count))"
         Check (@(FindAll $w (CondType $CT::Image)).Count -ge 6) "У товаров есть картинки"
         Shot "shop-products"
@@ -268,7 +268,7 @@ function Test-Shop {
         SetText (Must (Find $w (CondId "AddressBox")) "Адрес") "г. Москва, ул. Ленина, 1"
         Shot "shop-order"
         Click (FindButton $w "Заказать"); OkDialog $app "оформлен" "Заказ оформлен"
-        Check ((Buttons $w "Добавить в корзину").Count -eq 6) "После заказа — возврат к товарам"
+        Check ((Buttons $w "В корзину").Count -eq 6) "После заказа — возврат к товарам"
 
         Check ((SqlScalar "ShopDb" "SELECT COUNT(*) FROM Products") -eq 6) "БД: 6 товаров"
         Check ([int](SqlScalar "ShopDb" "SELECT TOP 1 Total FROM Orders ORDER BY Id DESC") -eq 5980) "БД: заказ на 5980 сохранён"
