@@ -1,0 +1,28 @@
+<Page x:Class="BeautySalon.RecordsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Записи">
+    <DockPanel Margin="10">
+        <TextBlock x:Name="InfoText" DockPanel.Dock="Top" FontSize="18"/>
+
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,10">
+            <TextBlock Text="Дата:" VerticalAlignment="Center"/>
+            <DatePicker x:Name="DatePick" Width="150" Margin="5,0" SelectedDateChanged="DatePick_SelectedDateChanged"/>
+            <Button Content="Все даты" Padding="10,3" Click="AllDates_Click"/>
+        </StackPanel>
+
+        <DataGrid x:Name="SlotsGrid" AutoGenerateColumns="False" IsReadOnly="True">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Дата" Binding="{Binding DateText}"/>
+                <DataGridTextColumn Header="Время" Binding="{Binding TimeText}"/>
+                <DataGridTemplateColumn>
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <Button Content="Записаться" Padding="10,0" Tag="{Binding Id}" Click="Sign_Click"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Page>

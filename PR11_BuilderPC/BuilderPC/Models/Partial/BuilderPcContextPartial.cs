@@ -2,11 +2,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BuilderPC.Models
 {
-    // Дополнение к классу подключения к базе BuilderPcContext
     public partial class BuilderPcContext
     {
-        // Все комплектующие сразу со всеми характеристиками.
-        // Include подгружает связанные таблицы (процессор, сокет, форм-фактор и т.д.)
         public IQueryable<Basepart> PartsWithDetails()
         {
             return Baseparts

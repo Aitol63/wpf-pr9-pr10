@@ -2,11 +2,8 @@ using Roguelike.Models;
 
 namespace Roguelike.Logic
 {
-    // Расчёт боя: кто сколько урона получает.
-    // Персонажи сами урон не считают — это ответственность только этого класса.
     public static class CombatService
     {
-        // Игрок бьёт врага. Возвращает текст для журнала
         public static string PlayerAttack(Player player, Enemy enemy)
         {
             int damage = Math.Max(1, player.Attack - enemy.Defense);
@@ -20,10 +17,8 @@ namespace Roguelike.Logic
             return text;
         }
 
-        // Враг бьёт игрока. playerDefends — игрок выбрал «Защиту» в этот ход
         public static string EnemyAttack(Enemy enemy, Player player, bool playerDefends)
         {
-            // Защита: 40% шанс полностью уклониться
             if (playerDefends && Dice.Chance(40))
             {
                 return enemy.Name + " атакует, но вы уклонились!";
@@ -32,14 +27,12 @@ namespace Roguelike.Logic
             int damage = enemy.Attack;
             string text = enemy.Name + " атакует";
 
-            // Критический удар — урон ×2
             if (Dice.Chance(enemy.CritChance))
             {
                 damage = damage * 2;
                 text += " (КРИТ ×2)";
             }
 
-            // Не уклонились — срабатывает блок: минус 70–100% от защиты игрока
             if (playerDefends)
             {
                 if (enemy.IgnoresDefense)
@@ -58,7 +51,6 @@ namespace Roguelike.Logic
             player.LoseHp(damage);
             text += ": -" + damage + " HP";
 
-            // Заморозка — игрок пропустит следующий ход
             if (Dice.Chance(enemy.FreezeChance))
             {
                 player.IsFrozen = true;

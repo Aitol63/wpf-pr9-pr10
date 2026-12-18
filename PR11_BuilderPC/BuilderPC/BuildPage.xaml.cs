@@ -12,7 +12,6 @@ namespace BuilderPC
             ShowBuild();
         }
 
-        // Показать сборку, её цену и результат проверки совместимости
         private void ShowBuild()
         {
             PartsGrid.ItemsSource = null;
@@ -54,7 +53,6 @@ namespace BuilderPC
 
         private void Save_Click(object sender, RoutedEventArgs e)
         {
-            // Проверки перед сохранением
             if (NameBox.Text == "" || AuthorBox.Text == "")
             {
                 MessageBox.Show("Введите название сборки и имя автора");
@@ -69,7 +67,6 @@ namespace BuilderPC
                 return;
             }
 
-            // Сохраняем сборку и её комплектующие в базу
             using (var db = new BuilderPcContext())
             {
                 var assembly = new Assembly();

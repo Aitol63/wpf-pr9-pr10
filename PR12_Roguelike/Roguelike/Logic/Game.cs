@@ -2,13 +2,12 @@ using Roguelike.Models;
 
 namespace Roguelike.Logic
 {
-    // Ход игры: этажи, события (враги или сундук), очерёдность ходов в бою
     public class Game
     {
         public Player Player { get; private set; }
         public int Floor { get; private set; }
         public List<Enemy> Enemies { get; private set; }
-        public Item FoundItem { get; private set; }   // оружие/доспех из сундука, ждёт решения игрока
+        public Item FoundItem { get; private set; }
         public GameLog Log { get; private set; }
 
         public Game()
@@ -20,7 +19,6 @@ namespace Roguelike.Logic
             NextFloor();
         }
 
-        // Идёт бой — есть живые враги
         public bool InBattle
         {
             get { return Enemies.Any(e => e.IsAlive); }
@@ -31,13 +29,11 @@ namespace Roguelike.Logic
             get { return !Player.IsAlive; }
         }
 
-        // Можно идти дальше: бой закончен и предмет из сундука разобран
         public bool CanGoNext
         {
             get { return !InBattle && FoundItem == null && !IsOver; }
         }
 
-        // Следующий этаж: случайное событие
         public void NextFloor()
         {
             Floor++;
@@ -48,20 +44,17 @@ namespace Roguelike.Logic
 
             if (Floor % 10 == 0)
             {
-                // Каждые 10 этажей — босс
                 var boss = EnemyFactory.CreateRandomBoss();
                 Enemies.Add(boss);
                 Log.Add("Перед вами БОСС: " + boss.Name + "!");
             }
             else if (Dice.Chance(50))
             {
-                // 50%: враги
                 Enemies = EnemyFactory.CreateGroup();
                 Log.Add("На вас напали: " + string.Join(", ", Enemies.Select(e => e.Name)));
             }
             else
             {
-                // 50%: сундук
                 OpenChest();
             }
         }
@@ -78,17 +71,15 @@ namespace Roguelike.Logic
             }
             else
             {
-                FoundItem = item;   // игрок решит: взять или выбросить
+                FoundItem = item;
             }
         }
 
-        // Ход игрока: атака выбранного врага
         public void Attack(Enemy target)
         {
             PlayerTurn(target, false);
         }
 
-        // Ход игрока: защита
         public void Defend()
         {
             PlayerTurn(null, true);
@@ -98,7 +89,6 @@ namespace Roguelike.Logic
         {
             if (!InBattle || IsOver) return;
 
-            // 1. Ход игрока (игрок всегда ходит первым)
             if (Player.IsFrozen)
             {
                 Log.Add("Вы заморожены и пропускаете ход");
@@ -118,7 +108,6 @@ namespace Roguelike.Logic
                 Log.Add(CombatService.PlayerAttack(Player, target));
             }
 
-            // 2. Каждый живой враг атакует игрока
             foreach (var enemy in Enemies.Where(e => e.IsAlive))
             {
                 Log.Add(CombatService.EnemyAttack(enemy, Player, defend));
@@ -135,7 +124,6 @@ namespace Roguelike.Logic
             }
         }
 
-        // Взять предмет из сундука (заменяет текущий)
         public void TakeItem()
         {
             if (FoundItem is Weapon)
@@ -150,7 +138,6 @@ namespace Roguelike.Logic
             FoundItem = null;
         }
 
-        // Выбросить предмет из сундука
         public void DropItem()
         {
             Log.Add("Вы выбросили: " + FoundItem.Description);

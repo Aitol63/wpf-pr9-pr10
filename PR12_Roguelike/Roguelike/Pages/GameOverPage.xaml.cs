@@ -13,7 +13,7 @@ namespace Roguelike.Pages
 
         private void Restart_Click(object sender, RoutedEventArgs e)
         {
-            NavigationService.Navigate(new GamePage());   // новая игра с первого этажа
+            NavigationService.Navigate(new GamePage());
         }
     }
 }

@@ -4,11 +4,10 @@
       Title="Сборка ПК">
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>     <!-- выбранные комплектующие -->
-            <ColumnDefinition Width="250"/>   <!-- цена и сохранение -->
+            <ColumnDefinition Width="*"/>     
+            <ColumnDefinition Width="250"/>   
         </Grid.ColumnDefinitions>
 
-        <!-- Левая часть -->
         <Grid Grid.Column="0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -20,7 +19,6 @@
 
             <TextBlock Grid.Row="0" Text="Моя сборка" FontSize="20"/>
 
-            <!-- Выбранные комплектующие с характеристиками и ценой -->
             <DataGrid x:Name="PartsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Тип" Binding="{Binding TypeName}"/>
@@ -47,7 +45,6 @@
             <ListBox x:Name="ProblemsList" Grid.Row="4" MaxHeight="150"/>
         </Grid>
 
-        <!-- Правая часть (сбоку от списка): цена сборки и сохранение -->
         <StackPanel Grid.Column="1" Margin="10,0,0,0">
             <TextBlock Text="Цена сборки:"/>
             <TextBlock x:Name="TotalText" FontSize="22"/>

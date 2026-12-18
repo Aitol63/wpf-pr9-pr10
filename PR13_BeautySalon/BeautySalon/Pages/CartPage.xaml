@@ -1,0 +1,41 @@
+<Page x:Class="BeautySalon.CartPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Корзина">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="Корзина" FontSize="20"/>
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0">
+            <TextBlock x:Name="TotalText" FontSize="16" VerticalAlignment="Center" Margin="0,0,15,0"/>
+            <Button Content="Оформить заказ" Padding="10,3" Click="Order_Click"/>
+        </StackPanel>
+
+        <ScrollViewer>
+            <ItemsControl x:Name="CartList">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border BorderBrush="Gray" BorderThickness="1" Margin="5" Padding="5" Width="190">
+                            <StackPanel>
+                                <Image Source="{Binding Product.ImagePath}" Height="70"/>
+                                <TextBlock Text="{Binding Product.Name}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding Product.FinalPriceText}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,5">
+                                    <Button Content="-" Width="30" Tag="{Binding Id}" Click="Minus_Click"/>
+                                    <TextBlock Text="{Binding Count}" Width="40" TextAlignment="Center" VerticalAlignment="Center"/>
+                                    <Button Content="+" Width="30" Tag="{Binding Id}" Click="Plus_Click"/>
+                                </StackPanel>
+                                <TextBlock Text="{Binding SumText}"/>
+                                <Button Content="Удалить" Margin="0,5,0,0" Tag="{Binding Id}" Click="Delete_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Page>

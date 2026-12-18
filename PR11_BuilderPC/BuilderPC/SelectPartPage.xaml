@@ -4,9 +4,9 @@
       Title="Выбор комплектующего">
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>   <!-- заголовок -->
-            <RowDefinition Height="Auto"/>   <!-- поиск и фильтры -->
-            <RowDefinition Height="*"/>      <!-- список -->
+            <RowDefinition Height="Auto"/>   
+            <RowDefinition Height="Auto"/>   
+            <RowDefinition Height="*"/>      
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Orientation="Horizontal">
@@ -14,7 +14,6 @@
             <TextBlock Text="Выбор комплектующего" FontSize="20" Margin="10,0,0,0"/>
         </StackPanel>
 
-        <!-- WrapPanel: при узком окне фильтры переносятся на новую строку -->
         <WrapPanel Grid.Row="1" Margin="0,10,0,10">
             <TextBlock Text="Тип:" VerticalAlignment="Center"/>
             <ComboBox x:Name="TypeBox" Width="170" Margin="5,0,15,0" DisplayMemberPath="RussianName" SelectionChanged="Filter_Changed"/>

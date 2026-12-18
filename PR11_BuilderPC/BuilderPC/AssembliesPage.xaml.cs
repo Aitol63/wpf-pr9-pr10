@@ -10,7 +10,6 @@ namespace BuilderPC
         {
             InitializeComponent();
 
-            // Сборки вместе с их комплектующими (нужно для подсчёта цены)
             using (var db = new BuilderPcContext())
             {
                 AssembliesGrid.ItemsSource = db.Assemblies
@@ -19,7 +18,6 @@ namespace BuilderPC
             }
         }
 
-        // Выбрали сборку — показываем её комплектующие
         private void AssembliesGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             var assembly = AssembliesGrid.SelectedItem as Assembly;

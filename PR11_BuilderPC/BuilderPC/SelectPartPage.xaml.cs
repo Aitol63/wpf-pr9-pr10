@@ -6,7 +6,6 @@ namespace BuilderPC
 {
     public partial class SelectPartPage : Page
     {
-        // Все комплектующие из базы (загружаются один раз)
         private List<Basepart> allParts;
 
         public SelectPartPage()
@@ -17,13 +16,11 @@ namespace BuilderPC
             {
                 allParts = db.PartsWithDetails().OrderBy(p => p.Name).ToList();
 
-                // Список типов + пункт «Все»
                 var types = db.Parttypes.ToList();
                 types.Insert(0, new Parttype { Id = 0, Name = "Все типы" });
                 TypeBox.ItemsSource = types;
                 TypeBox.SelectedIndex = 0;
 
-                // Производители, у которых есть комплектующие + пункт «Все»
                 var manufacturers = db.Manufacturers.Where(m => m.Baseparts.Any()).OrderBy(m => m.Name).ToList();
                 manufacturers.Insert(0, new Manufacturer { Id = 0, Name = "Все производители" });
                 ManufacturerBox.ItemsSource = manufacturers;
@@ -33,28 +30,24 @@ namespace BuilderPC
             ShowParts();
         }
 
-        // Поиск и фильтрация
         private void ShowParts()
         {
-            if (allParts == null) return;   // страница ещё загружается
+            if (allParts == null) return;
 
             var parts = allParts;
 
-            // Фильтр по типу
             var type = TypeBox.SelectedItem as Parttype;
             if (type != null && type.Id != 0)
             {
                 parts = parts.Where(p => p.Parttypeid == type.Id).ToList();
             }
 
-            // Фильтр по производителю
             var manufacturer = ManufacturerBox.SelectedItem as Manufacturer;
             if (manufacturer != null && manufacturer.Id != 0)
             {
                 parts = parts.Where(p => p.Manufacturerid == manufacturer.Id).ToList();
             }
 
-            // Поиск по названию
             string text = SearchBox.Text.ToLower();
             if (text != "")
             {
@@ -64,7 +57,6 @@ namespace BuilderPC
             PartsGrid.ItemsSource = parts;
         }
 
-        // Вызывается при вводе текста поиска и при выборе в списках
         private void Filter_Changed(object sender, RoutedEventArgs e)
         {
             ShowParts();
@@ -75,7 +67,6 @@ namespace BuilderPC
             int id = (int)((Button)sender).Tag;
             var part = allParts.First(p => p.Id == id);
 
-            // Каждого типа — одно комплектующее (старое заменяем), а накопителей можно несколько
             if (part.Parttype.Name != "StorageDevice")
             {
                 App.Build.RemoveAll(p => p.Parttypeid == part.Parttypeid);

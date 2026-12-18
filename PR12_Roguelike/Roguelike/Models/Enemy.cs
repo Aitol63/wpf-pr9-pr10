@@ -1,6 +1,5 @@
 namespace Roguelike.Models
 {
-    // Базовый класс врага. Конкретные враги (Goblin, Skeleton, Mage) наследуются от него
     public abstract class Enemy : Character
     {
         private readonly int attack;
@@ -25,26 +24,23 @@ namespace Roguelike.Models
             get { return defense; }
         }
 
-        // Особые способности. По умолчанию их нет, наследники переопределяют (virtual / override)
-        public virtual int CritChance          // шанс крита в процентах (урон ×2)
+        public virtual int CritChance
         {
             get { return 0; }
         }
 
-        public virtual int FreezeChance        // шанс заморозки в процентах
+        public virtual int FreezeChance
         {
             get { return 0; }
         }
 
-        public virtual bool IgnoresDefense     // игнорирует защиту игрока
+        public virtual bool IgnoresDefense
         {
             get { return false; }
         }
 
-        // Описание особенности для показа на экране
         public abstract string AbilityText { get; }
 
-        // Текст для карточки врага
         public string HpText
         {
             get { return "HP " + Hp + " / " + MaxHp; }

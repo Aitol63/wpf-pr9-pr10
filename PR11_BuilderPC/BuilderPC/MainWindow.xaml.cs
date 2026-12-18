@@ -9,7 +9,6 @@ namespace BuilderPC
         {
             InitializeComponent();
 
-            // Проверяем, что база BuilderPC есть
             try
             {
                 using (var db = new BuilderPcContext())

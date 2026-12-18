@@ -4,8 +4,8 @@
       Title="Сохранённые сборки">
     <Grid Margin="10">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>   <!-- список сборок -->
-            <ColumnDefinition Width="*"/>   <!-- состав выбранной сборки -->
+            <ColumnDefinition Width="*"/>   
+            <ColumnDefinition Width="*"/>   
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>

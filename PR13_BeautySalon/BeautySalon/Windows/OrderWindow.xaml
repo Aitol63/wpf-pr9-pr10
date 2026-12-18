@@ -1,0 +1,17 @@
+<Window x:Class="BeautySalon.OrderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Оформление заказа" Height="330" Width="400" WindowStartupLocation="CenterScreen">
+    <StackPanel Margin="15">
+        <TextBlock Text="Оформление заказа" FontSize="20"/>
+        <TextBlock x:Name="TotalText" Margin="0,10,0,0"/>
+
+        <TextBlock Text="День получения (не позже чем через 7 дней):" Margin="0,10,0,0"/>
+        <DatePicker x:Name="DeliveryPick"/>
+
+        <TextBlock Text="Способ оплаты:" Margin="0,10,0,0"/>
+        <ComboBox x:Name="PaymentBox"/>
+
+        <Button Content="Заказать" Padding="10,3" Margin="0,15,0,0" HorizontalAlignment="Left" Click="Order_Click"/>
+    </StackPanel>
+</Window>

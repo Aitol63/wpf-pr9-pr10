@@ -1,6 +1,5 @@
 namespace Roguelike.Models
 {
-    // Оружие
     public class Weapon : Item
     {
         public int Damage { get; private set; }

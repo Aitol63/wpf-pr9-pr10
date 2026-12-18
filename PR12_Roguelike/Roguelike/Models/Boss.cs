@@ -1,7 +1,5 @@
 namespace Roguelike.Models
 {
-    // Босс — усиленная версия обычного врага (расы).
-    // Характеристики = характеристики расы × множители + добавка к шансам.
     public class Boss : Enemy
     {
         private readonly Enemy race;
@@ -21,7 +19,6 @@ namespace Roguelike.Models
             this.extraFreeze = extraFreeze;
         }
 
-        // Способности берём у расы и добавляем бонус босса
         public override int CritChance
         {
             get { return race.CritChance + extraCrit; }

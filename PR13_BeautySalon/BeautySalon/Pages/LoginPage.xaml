@@ -1,0 +1,14 @@
+<Page x:Class="BeautySalon.LoginPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Вход">
+    <StackPanel Margin="10" Width="300" HorizontalAlignment="Left">
+        <TextBlock Text="Вход" FontSize="20"/>
+        <TextBlock Text="Логин:" Margin="0,10,0,0"/>
+        <TextBox x:Name="LoginBox"/>
+        <TextBlock Text="Пароль:" Margin="0,10,0,0"/>
+        <PasswordBox x:Name="PasswordBox"/>
+        <Button Content="Войти" Margin="0,10,0,0" Click="Login_Click"/>
+        <Button Content="Нет аккаунта? Регистрация" Margin="0,10,0,0" Click="Register_Click"/>
+    </StackPanel>
+</Page>

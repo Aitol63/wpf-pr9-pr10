@@ -2,7 +2,6 @@ using Roguelike.Models;
 
 namespace Roguelike.Logic
 {
-    // Создаёт случайный предмет для сундука
     public static class ItemFactory
     {
         public static Item CreateRandomItem()
